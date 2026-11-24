@@ -98,6 +98,9 @@ import { loadSeat } from '../services/seats';
                 <app-results-panel
                   [results]="results"
                   [name]="nameOf"
+                  [chains]="view.chains"
+                  [players]="view.players"
+                  [mode]="view.settings.mode"
                 />
               } @else {
                 <app-action-panel />

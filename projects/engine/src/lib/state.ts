@@ -152,7 +152,9 @@ export function chainSize(
   return size;
 }
 
-export function chainSizes(state: GameState): ChainCounts {
+export function chainSizes(
+  state: Pick<GameState, 'board'>,
+): ChainCounts {
   const sizes = emptyCounts();
   for (const value of Object.values(state.board)) {
     if (value) sizes[value]++;

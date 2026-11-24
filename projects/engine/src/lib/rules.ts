@@ -97,6 +97,31 @@ export function isSafe(
   return chainSize(state, chain) >= SAFE_SIZE;
 }
 
+/**
+ * Size the survivor will reach once the merger in progress is
+ * finished: every chain being merged, the placed tile and the
+ * loose tiles it connects.
+ */
+export function mergedSize(
+  state: Pick<GameState, 'board'>,
+  merger: {
+    acquired: ChainId;
+    remaining: ChainId[];
+    survivor: ChainId;
+    tile: TileId;
+  },
+): number {
+  const sizes = chainSizes(state);
+  const chains = new Set([
+    merger.acquired,
+    merger.survivor,
+    ...merger.remaining,
+  ]);
+  let size = 0;
+  for (const chain of chains) size += sizes[chain];
+  return size + unincorporatedGroup(state, merger.tile).length;
+}
+
 /** Seat order starting at `playerId`. */
 export function seatsFrom(
   state: GameState,
@@ -122,7 +147,7 @@ export function tileStatus(
  * `tile` as placed even if it is not on the board yet.
  */
 export function unincorporatedGroup(
-  state: GameState,
+  state: Pick<GameState, 'board'>,
   tile: TileId,
 ): TileId[] {
   const seen = new Set<TileId>([tile]);

@@ -20,6 +20,7 @@ import type { InviteInfo } from '../../shared/protocol';
 import { AvatarPickerComponent } from '../components/avatar-picker';
 import { ChatPanelComponent } from '../components/chat-panel/chat-panel';
 import { Api } from '../services/api';
+import { AuthService } from '../services/auth';
 import { GameClient } from '../services/game-client';
 import { clearSeat, saveSeat } from '../services/seats';
 
@@ -328,6 +329,7 @@ export class LobbyPage implements OnInit {
     (this.client.lobby()?.players ?? []).map((p) => p.avatar),
   );
   private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private renewTimer?: ReturnType<typeof setTimeout>;
   private readonly router = inject(Router);
@@ -358,13 +360,13 @@ export class LobbyPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.client.connect(this.id());
-    const [status, me] = await Promise.all([
+    const [status] = await Promise.all([
       this.api
         .hostStatus(this.id())
         .catch(() => ({ isHost: false })),
-      this.api.me(),
+      this.auth.init(),
     ]);
-    this.hostName.set(me?.name ?? '');
+    this.hostName.set(this.auth.me()?.name ?? '');
     this.isHost.set(status.isHost);
     if (status.isHost) await this.renewInvite();
   }

@@ -57,6 +57,9 @@ import { GameClient } from '../services/game-client';
               <app-results-panel
                 [results]="results"
                 [name]="nameOf"
+                [chains]="view.chains"
+                [players]="view.players"
+                [mode]="view.settings.mode"
               />
             </section>
           }

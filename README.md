@@ -37,7 +37,6 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?set in .env}
       OIDC_ISSUER: https://game.contoso.com/dex
       OIDC_CLIENT_ID: acquire
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set in .env}
     volumes:
       - acquire-data:/data
 
@@ -45,8 +44,6 @@ services:
     image: ghcr.io/dexidp/dex:v2.41.1
     restart: unless-stopped
     command: ['dex', 'serve', '/etc/dex/config.yaml']
-    environment:
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
     volumes:
       - ./dex.yaml:/etc/dex/config.yaml:ro
       - dex-data:/var/dex
@@ -90,12 +87,16 @@ storage:
     file: /var/dex/dex.db
 web:
   http: 0.0.0.0:5556
+  # The browser talks to Dex directly, so allow the game's origin.
+  allowedOrigins:
+    - https://game.contoso.com
 oauth2:
   skipApprovalScreen: true
 staticClients:
+  # Public client (code flow + PKCE); the browser holds no secret.
   - id: acquire
     name: Acquire
-    secretEnv: OIDC_CLIENT_SECRET
+    public: true
     redirectURIs:
       - https://game.contoso.com/auth/callback
 enablePasswordDB: true
@@ -107,12 +108,11 @@ staticPasswords:
     userID: 1b6c2f4e-0000-4000-8000-000000000001
 ```
 
-Put the secrets in `.env` next to `compose.yml`, then start
+Put the secret in `.env` next to `compose.yml`, then start
 everything:
 
 ```bash
-printf 'SESSION_SECRET=%s\nOIDC_CLIENT_SECRET=%s\n' \
-  "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
+printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
 docker compose up -d
 ```
 
@@ -201,14 +201,15 @@ npm run dex     # Dex OIDC on http://localhost:5556 (docker compose)
 npm start       # ng serve on :4200; game WebSockets on :4001
 ```
 
-`docker-compose.yml` is set up for the test deployment: the game is
-`https://games.zombarista.io` (proxy to port 4000) and Dex is
-`https://auth.zombarista.io` (proxy to port 5556). Set
-`OIDC_CLIENT_SECRET` and `SESSION_SECRET` in `.env`, then run
-`docker compose up -d --build`. Dex's issuer must match what the app
-uses, so for purely local development run `npm start` with
-`OIDC_ISSUER=https://auth.zombarista.io` against that Dex, or change
-`issuer` in `dev/dex/config.yaml` back to `http://localhost:5556/dex`.
+`compose.yml` runs only Dex for development, with a public client
+and the issuer `http://localhost:5556/dex`. Sign-in is cookie-free:
+the browser runs the OIDC code flow with PKCE
+(`angular-oauth2-oidc`), keeps its tokens in `localStorage` and
+sends the ID token as `Authorization: Bearer`. The server holds no
+session; it verifies the token against Dex's JWKS. Players join
+with seat tokens or PINs, never with an account. `npm start` serves
+the app on :4200; if `ng serve` and Dex run elsewhere, set
+`OIDC_ISSUER` and `OIDC_CLIENT_ID` for the server.
 
 Sign in with the static Dex user `host@example.com` / `password`
 (configured in `dev/dex/config.yaml`). To use real identity
@@ -230,18 +231,17 @@ always shown, and a fresh invite replaces each one before it expires
 
 ## Configuration
 
-| Variable             | Default                     |
-| -------------------- | --------------------------- |
-| `PORT`               | `4000`                      |
-| `HOST`               | `0.0.0.0`                   |
-| `DATA_DIR`           | `data` (SQLite database)    |
-| `GAME_IDLE_MINUTES`  | `15` (delete idle games)    |
-| `PUBLIC_URL`         | `http://localhost:4200`     |
-| `ALLOWED_HOSTS`      | extra SSR hosts, comma-sep. |
-| `SESSION_SECRET`     | random per start (set it!)  |
-| `OIDC_ISSUER`        | `http://localhost:5556/dex` |
-| `OIDC_CLIENT_ID`     | `acquire`                   |
-| `OIDC_CLIENT_SECRET` | `acquire-dev-secret`        |
+| Variable            | Default                     |
+| ------------------- | --------------------------- |
+| `PORT`              | `4000`                      |
+| `HOST`              | `0.0.0.0`                   |
+| `DATA_DIR`          | `data` (SQLite database)    |
+| `GAME_IDLE_MINUTES` | `15` (delete idle games)    |
+| `PUBLIC_URL`        | `http://localhost:4200`     |
+| `ALLOWED_HOSTS`     | extra SSR hosts, comma-sep. |
+| `SESSION_SECRET`    | random per start (set it!)  |
+| `OIDC_ISSUER`       | `http://localhost:5556/dex` |
+| `OIDC_CLIENT_ID`    | `acquire`                   |
 
 ## Production without Docker
 
@@ -281,9 +281,13 @@ or real players.
   `/tmp/acquire-ui-check`. Set `CHROME_PATH` if Chrome isn't at
   `/usr/bin/google-chrome`; `PORT`, `OUT_DIR` and `TURNS` are also
   read.
+- `tools/dev.mjs` (`npm start`): runs `ng serve web`. It refuses to
+  start if the dev WebSocket port (`ACQUIRE_DEV_WS_PORT`, 4001) is
+  taken, and reports when that listener answers a health check.
 - `tools/seed.mjs`: helpers for other scripts. `seedGame()` creates a
-  game with a forged host session cookie (it needs the server's
-  `SESSION_SECRET`), seats the host unless `seatHost: false`, and
+  game as a host signed in with an ID token minted by
+  `startFakeOidc()` (an in-process OIDC issuer; start the server
+  with `OIDC_ISSUER` set to its URL), seats the host unless `seatHost: false`, and
   seats guests through an invite. `runBot()` seats a bot that plays
   simple legal moves over the WebSocket. `startGame(base, game)`
   starts a game that `seedGame()` returned.

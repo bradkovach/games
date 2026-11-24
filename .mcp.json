@@ -1,15 +1,15 @@
 {
   "mcpServers": {
     "Alice": {
-      "url": "https://games.zombarista.io/mcp",
+      "url": "http://localhost:4200/mcp",
       "type": "http"
     },
     "Bob": {
-      "url": "https://games.zombarista.io/mcp",
+      "url": "http://localhost:4200/mcp",
       "type": "http"
     },
     "Charlie": {
-      "url": "https://games.zombarista.io/mcp",
+      "url": "http://localhost:4200/mcp",
       "type": "http"
     }
   }

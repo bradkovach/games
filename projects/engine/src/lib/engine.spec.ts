@@ -3,6 +3,7 @@ import type { CommandInput, GameEvent, Phase } from './schemas';
 
 import { decide, startGame } from './decide';
 import { Game } from './engine';
+import { mergedSize } from './rules';
 import {
   apply,
   chainSize,
@@ -232,6 +233,10 @@ describe('mergers', () => {
       playerId: 'b',
       queue: ['c', 'a'],
     });
+    if (state.phase.kind === 'disposeStock') {
+      // 3 + 2 + 4A + the loose 4B it connects.
+      expect(mergedSize(state, state.phase)).toBe(7);
+    }
     state = run(state, 'b', {
       type: 'disposeStock',
       sell: 1,

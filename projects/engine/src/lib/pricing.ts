@@ -18,11 +18,91 @@ const TYCOON_TERTIARY = [
   6000,
 ];
 
+/** One rung of a chain's bonus payout, for display. */
+export interface BonusPlace {
+  /** What each player in `players` receives. */
+  each: number;
+  /** First position covered (0 = majority). */
+  from: number;
+  players: string[];
+  /** Shares each of `players` holds. */
+  shares: number;
+  /** Positions pooled by tied players (or a sole holder). */
+  span: number;
+}
+
 export interface BonusTable {
   price: number;
   primary: number;
   secondary: number;
   tertiary?: number;
+}
+
+/**
+ * Who takes each bonus position for one chain, and how much. Tied
+ * players share one entry spanning the positions they pool; a sole
+ * holder spans every position.
+ */
+export function bonusPlaces(
+  holdings: Readonly<Record<string, number>>,
+  chain: ChainId,
+  size: number,
+  mode: GameMode,
+): BonusPlace[] {
+  const table = bonusTable(chain, size, mode);
+  const holders = Object.entries(holdings)
+    .filter(([, count]) => count > 0)
+    .sort(([, a], [, b]) => b - a);
+  if (holders.length === 0 || table.price === 0) return [];
+
+  if (holders.length === 1) {
+    const extra =
+      mode === 'tycoon'
+        ? (table.tertiary ?? 0)
+        : table.secondary;
+    return [
+      {
+        each: table.primary + extra,
+        from: 0,
+        players: [holders[0][0]],
+        shares: holders[0][1],
+        span: bonusPositions(mode),
+      },
+    ];
+  }
+
+  const positions = [table.primary, table.secondary];
+  if (mode === 'tycoon' && holders.length > 2) {
+    positions.push(table.tertiary ?? 0);
+  }
+
+  const places: BonusPlace[] = [];
+  let position = 0;
+  let i = 0;
+  while (i < holders.length && position < positions.length) {
+    const count = holders[i][1];
+    const group = holders.filter(([, c]) => c === count);
+    const pooled = positions.slice(
+      position,
+      position + group.length,
+    );
+    const pool = pooled.reduce((sum, value) => sum + value, 0);
+    places.push({
+      each: roundUpToHundred(pool / group.length),
+      from: position,
+      players: group.map(([player]) => player),
+      shares: count,
+      span: pooled.length,
+    });
+    position += group.length;
+    i += group.length;
+  }
+  return places;
+}
+
+/** Bonus positions paid for a chain: 2, or 3 in tycoon mode. */
+export function bonusPositions(mode: GameMode): number {
+  return mode === 'tycoon' ? 3 : 2;
 }
 
 export function bonusTable(
@@ -55,39 +135,10 @@ export function computeBonuses(
   size: number,
   mode: GameMode,
 ): Record<string, number> {
-  const table = bonusTable(chain, size, mode);
-  const holders = Object.entries(holdings)
-    .filter(([, count]) => count > 0)
-    .sort(([, a], [, b]) => b - a);
   const payouts: Record<string, number> = {};
-  if (holders.length === 0 || table.price === 0) return payouts;
-
-  if (holders.length === 1) {
-    const extra =
-      mode === 'tycoon'
-        ? (table.tertiary ?? 0)
-        : table.secondary;
-    payouts[holders[0][0]] = table.primary + extra;
-    return payouts;
-  }
-
-  const positions = [table.primary, table.secondary];
-  if (mode === 'tycoon' && holders.length > 2) {
-    positions.push(table.tertiary ?? 0);
-  }
-
-  let position = 0;
-  let i = 0;
-  while (i < holders.length && position < positions.length) {
-    const count = holders[i][1];
-    const group = holders.filter(([, c]) => c === count);
-    const pool = positions
-      .slice(position, position + group.length)
-      .reduce((sum, value) => sum + value, 0);
-    const each = roundUpToHundred(pool / group.length);
-    for (const [player] of group) payouts[player] = each;
-    position += group.length;
-    i += group.length;
+  for (const place of bonusPlaces(holdings, chain, size, mode)) {
+    for (const player of place.players)
+      payouts[player] = place.each;
   }
   return payouts;
 }

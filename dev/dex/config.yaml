@@ -1,23 +1,28 @@
 # Development-only Dex configuration. Replace the password
 # connector with real connectors (GitHub, Google, LDAP, ...) in
 # production: https://dexidp.io/docs/connectors/
-issuer: https://auth.zombarista.io
+issuer: http://localhost:5556/dex
 
 storage:
   type: memory
 
 web:
   http: 0.0.0.0:5556
+  # The browser app talks to Dex directly (discovery, token, JWKS).
+  allowedOrigins:
+    - http://localhost:4200
+    - http://localhost:4000
 
 oauth2:
   skipApprovalScreen: true
 
 staticClients:
+  # Public client: the Angular app uses the code flow with PKCE
+  # and holds no secret.
   - id: acquire
     name: Acquire
-    secretEnv: OIDC_CLIENT_SECRET
+    public: true
     redirectURIs:
-      - https://games.zombarista.io/auth/callback
       - http://localhost:4200/auth/callback
       - http://localhost:4000/auth/callback
 

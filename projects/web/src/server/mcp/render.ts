@@ -6,8 +6,10 @@ import {
   COLUMNS,
   type GameEvent,
   type LegalMoves,
+  mergedSize,
   type PlayerView,
   ROWS,
+  sharePrice,
   tileId,
 } from 'engine';
 
@@ -357,7 +359,15 @@ function describePhase(
 function mergerNote(view: PlayerView): null | string {
   const { phase } = view;
   if (phase.kind !== 'disposeStock') return null;
-  return `Merger in progress: ${chainName(phase.acquired)} stays listed with its size and price until every shareholder has sold, traded or kept their shares; then its tiles join ${chainName(phase.survivor)}.`;
+  const size = mergedSize(view, phase);
+  const now =
+    view.chains.find((c) => c.chain === phase.survivor)?.price ??
+    0;
+  const after = sharePrice(phase.survivor, size);
+  return (
+    `Merger in progress: ${chainName(phase.acquired)} stays listed with its size and price until every shareholder has sold, traded or kept their shares; then its tiles join ${chainName(phase.survivor)}. ` +
+    `After the merger ${chainName(phase.survivor)} will have ${size} tiles at ${money(after)}/share (now ${money(now)}).`
+  );
 }
 
 function noBuyReason(cash: number, anyActive: boolean): string {

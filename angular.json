@@ -2,8 +2,7 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm",
-    "schematicCollections": ["angular-eslint"]
+    "packageManager": "npm"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -76,10 +75,9 @@
             "externalDependencies": [
               "better-sqlite3",
               "fastify",
-              "@fastify/cookie",
               "@fastify/static",
               "@fastify/websocket",
-              "openid-client",
+              "jose",
               "qrcode",
               "ws"
             ]
@@ -120,7 +118,7 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "projects/web/proxy.conf.json"
+            "proxyConfig": "projects/web/proxy.config.mjs"
           }
         },
         "test": {

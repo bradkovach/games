@@ -110,68 +110,6 @@ interface Column {
     th.cash {
       text-align: left;
     }
-    /* A share count on a gold, silver or bronze coin. */
-    .coin {
-      --metal: var(--gold);
-      align-items: center;
-      background:
-        radial-gradient(
-          circle at 32% 28%,
-          rgb(255 255 255 / 70%),
-          transparent 45%
-        ),
-        radial-gradient(
-          circle,
-          var(--metal) 55%,
-          color-mix(in srgb, var(--metal) 70%, #000) 100%
-        );
-      border-radius: 50%;
-      box-shadow:
-        inset 0 0 0 2px
-          color-mix(in srgb, var(--metal) 60%, #000),
-        0 1px 2px rgb(0 0 0 / 35%);
-      color: #1e1a10;
-      display: inline-flex;
-      font-size: 0.75rem;
-      font-weight: 700;
-      height: 1.5rem;
-      justify-content: center;
-      overflow: hidden;
-      position: relative;
-      text-shadow: 0 1px 0 rgb(255 255 255 / 45%);
-      vertical-align: middle;
-      width: 1.5rem;
-    }
-    .coin.medal-2 {
-      --metal: var(--silver);
-    }
-    .coin.medal-3 {
-      --metal: var(--bronze);
-    }
-    /* An occasional, gentle gloss; never a call to act. */
-    .coin::after {
-      animation: coin-gloss 10s ease-in-out infinite;
-      animation-delay: var(--gloss-delay, 0s);
-      background: linear-gradient(
-        115deg,
-        transparent 35%,
-        rgb(255 255 255 / 55%) 50%,
-        transparent 65%
-      );
-      content: '';
-      inset: 0;
-      position: absolute;
-      translate: -120% 0;
-    }
-    @keyframes coin-gloss {
-      0%,
-      88% {
-        translate: -120% 0;
-      }
-      100% {
-        translate: 120% 0;
-      }
-    }
     footer {
       align-items: center;
       color: var(--muted);
@@ -180,12 +118,6 @@ interface Column {
       gap: 0.75rem;
       justify-content: space-between;
       padding: 0.35rem 0.25rem 0;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .coin::after {
-        animation: none;
-        display: none;
-      }
     }
   `,
   template: `

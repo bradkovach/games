@@ -27,6 +27,7 @@ import {
   seedGame,
   simpleMove,
   sleep,
+  startFakeOidc,
   startGame,
 } from './seed.mjs';
 
@@ -37,6 +38,8 @@ const OUT = process.env.OUT_DIR ?? '/tmp/acquire-ui-check';
 const TURNS = Number(process.env.TURNS ?? 6);
 const SERVER = 'dist/web/server/server.mjs';
 const SECRET = 'ui-check';
+const ISSUER_PORT = PORT + 1;
+let issuer;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 const failures = [];
@@ -57,6 +60,8 @@ async function bootServer() {
       HOST: '127.0.0.1',
       PORT: String(PORT),
       PUBLIC_URL: BASE,
+      OIDC_CLIENT_ID: 'acquire',
+      OIDC_ISSUER: issuer.issuer,
       SESSION_SECRET: SECRET,
     },
     stdio: 'ignore',
@@ -75,13 +80,33 @@ async function bootServer() {
   };
 }
 
+/** Stores the host's tokens where angular-oauth2-oidc keeps them. */
+async function signIn(context, token) {
+  const claims = JSON.parse(
+    Buffer.from(token.split('.')[1], 'base64url').toString(),
+  );
+  const expires = String(claims.exp * 1000);
+  await context.addInitScript(
+    (items) => {
+      for (const [key, value] of Object.entries(items))
+        localStorage.setItem(key, value);
+    },
+    {
+      access_token: token,
+      expires_at: expires,
+      id_token: token,
+      id_token_claims_obj: JSON.stringify(claims),
+      id_token_expires_at: expires,
+    },
+  );
+}
+
 /** Opens a game's lobby as its signed-in host, with no seat. */
 async function hostLobby(browser, game) {
   const context = await browser.newContext({
     viewport: { height: 900, width: 1280 },
   });
-  const [name, value] = game.cookie.split(/=(.*)/);
-  await context.addCookies([{ name, url: BASE, value }]);
+  await signIn(context, game.token);
   const page = await context.newPage();
   page.on('dialog', (dialog) => dialog.accept());
   await page.goto(`${BASE}/game/${game.gameId}`);
@@ -110,10 +135,15 @@ async function checkLobby(browser) {
     base: BASE,
     guests: ['Gus', 'Ivy'],
     seatHost: false,
-    secret: SECRET,
+    issuer,
   });
   const page = await hostLobby(browser, game);
   await page.waitForSelector('.pin', { timeout: 5000 });
+  check(
+    (await page.evaluate(() => document.cookie)) === '' &&
+      (await page.context().cookies()).length === 0,
+    'host signs in with a token and no cookies',
+  );
   check(
     /^\d{3}-\d{3}-\d{3}$/.test(await page.textContent('.pin')) &&
       (await page.$('img.qr')) !== null,
@@ -183,7 +213,7 @@ async function checkLobby(browser) {
     base: BASE,
     guests: ['Gus', 'Ivy'],
     seatHost: false,
-    secret: SECRET,
+    issuer,
   });
   const boardPage = await hostLobby(browser, board);
   await boardPage.click('button.start');
@@ -239,7 +269,7 @@ async function seedDisposeGame(tries = 10) {
     const game = await seedGame({
       base: BASE,
       guests: ['Bob', 'Cy'],
-      secret: SECRET,
+      issuer,
     });
     const seats = [game.host, ...game.guests];
     const sockets = [];
@@ -288,7 +318,7 @@ async function main() {
 
   const game = await seedGame({
     base: BASE,
-    secret: SECRET,
+    issuer,
   });
   const { guests, host } = game;
   // Slow enough that the host's screen is idle between turns.
@@ -464,6 +494,7 @@ async function main() {
   bot.close();
 }
 
+issuer = await startFakeOidc({ port: ISSUER_PORT });
 const stop = await bootServer();
 try {
   await main();
@@ -472,6 +503,7 @@ try {
   console.error(error);
 } finally {
   stop();
+  await issuer.close();
 }
 console.log(
   failures.length

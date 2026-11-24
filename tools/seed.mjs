@@ -1,19 +1,9 @@
-// Seeds games on a running Acquire server without Dex, and drives
+// Seeds games on a running Acquire server without Dex (fake OIDC issuer), and drives
 // bot players over the WebSocket protocol. Shared by the tools in
 // this directory (see "Testing tools" in the README).
-import { createRequire } from 'node:module';
+import { startFakeOidc } from '../projects/web/src/server/fake-oidc.ts';
 
-const require = createRequire(import.meta.url);
-const { sign } = require('@fastify/cookie');
-
-/** Forges a host session cookie, signed with SESSION_SECRET. */
-export function hostCookie(
-  secret,
-  user = { id: 'host1', name: 'Hana' },
-) {
-  const value = sign(JSON.stringify(user), secret);
-  return `acq_session=${encodeURIComponent(value)}`;
-}
+export { startFakeOidc };
 
 async function post(base, url, body, headers = {}) {
   const res = await fetch(base + url, {
@@ -32,32 +22,37 @@ async function post(base, url, body, headers = {}) {
  * With `seatHost` the host also takes a seat, as "Join on this
  * device" does. Seat grants look like { gameId, playerId, seatToken }
  * and can be put in localStorage as `acquire.seat.<gameId>`; `host`
- * is null when the host has no seat. `cookie` is the host session.
+ * is null when the host has no seat. `token` is the host's ID token (mint it with an `issuer` from
+ * `startFakeOidc`, which the server must use as `OIDC_ISSUER`).
  */
 export async function seedGame({
   base,
   guests = ['Bob'],
   seatHost = true,
-  secret,
+  issuer,
   settings = {},
 }) {
-  const cookie = hostCookie(secret);
-  const { gameId } = await post(base, '/api/games', settings, {
-    cookie,
-  });
+  const token = await issuer.mint({ id: 'host1', name: 'Hana' });
+  const auth = { authorization: `Bearer ${token}` };
+  const { gameId } = await post(
+    base,
+    '/api/games',
+    settings,
+    auth,
+  );
   const host = seatHost
     ? await post(
         base,
         `/api/games/${gameId}/seat`,
         { name: 'Hana' },
-        { cookie },
+        auth,
       )
     : null;
   const invite = await post(
     base,
     `/api/games/${gameId}/invites`,
     {},
-    { cookie },
+    auth,
   );
   const seats = [];
   for (const name of guests) {
@@ -65,7 +60,7 @@ export async function seedGame({
       await post(base, '/api/join', { code: invite.pin, name }),
     );
   }
-  return { cookie, gameId, guests: seats, host, invite };
+  return { gameId, guests: seats, host, invite, token };
 }
 
 /** Opens a seated WebSocket; `onState` gets every state message. */
@@ -95,8 +90,15 @@ export function connect(base, grant, onState = () => {}) {
 }
 
 /** Starts a game as its host; pass what `seedGame` returned. */
-export async function startGame(base, { cookie, gameId }) {
-  await post(base, `/api/games/${gameId}/start`, {}, { cookie });
+export async function startGame(base, { gameId, token }) {
+  await post(
+    base,
+    `/api/games/${gameId}/start`,
+    {},
+    {
+      authorization: `Bearer ${token}`,
+    },
+  );
 }
 
 /** A simple legal move: first playable tile, no purchases. */

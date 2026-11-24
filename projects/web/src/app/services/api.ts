@@ -1,16 +1,22 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 
 import type {
   HostStatus,
   InviteInfo,
-  Me,
   SeatGrant,
 } from '../../shared/protocol';
 
+import { AuthService } from './auth';
+import { withAuth } from './auth-header';
+
+class UnauthorizedError extends Error {}
+
 @Injectable({ providedIn: 'root' })
 export class Api {
+  private readonly auth = inject(AuthService);
+
   avatarsTaken(code: string): Promise<{ taken: string[] }> {
-    return request(
+    return this.request(
       `/api/join/avatars?code=${encodeURIComponent(code)}`,
     );
   }
@@ -19,18 +25,18 @@ export class Api {
     mode: 'classic' | 'tycoon';
     secretHoldings: boolean;
   }): Promise<{ gameId: string }> {
-    return request('/api/games', {
+    return this.asHost('/api/games', {
       body: JSON.stringify(settings),
       method: 'POST',
     });
   }
 
   hostStatus(gameId: string): Promise<HostStatus> {
-    return request(`${game(gameId)}/host`);
+    return this.request(`${game(gameId)}/host`);
   }
 
   invite(gameId: string): Promise<InviteInfo> {
-    return request(
+    return this.asHost(
       `/api/games/${encodeURIComponent(gameId)}/invites`,
       {
         method: 'POST',
@@ -43,18 +49,10 @@ export class Api {
     name: string,
     avatar?: string,
   ): Promise<SeatGrant> {
-    return request('/api/join', {
+    return this.request('/api/join', {
       body: JSON.stringify({ avatar, code, name }),
       method: 'POST',
     });
-  }
-
-  async logout(): Promise<void> {
-    await request('/auth/logout', { method: 'POST' });
-  }
-
-  me(): Promise<Me | null> {
-    return request<Me>('/api/me').catch(() => null);
   }
 
   /** Seats the signed-in host on this device. */
@@ -63,36 +61,56 @@ export class Api {
     name: string,
     avatar?: string,
   ): Promise<SeatGrant> {
-    return request(`${game(gameId)}/seat`, {
+    return this.asHost(`${game(gameId)}/seat`, {
       body: JSON.stringify({ avatar, name }),
       method: 'POST',
     });
   }
 
   async startGame(gameId: string): Promise<void> {
-    await request(`${game(gameId)}/start`, { method: 'POST' });
+    await this.asHost(`${game(gameId)}/start`, {
+      method: 'POST',
+    });
+  }
+
+  /** Host-only call: signs in when the server says we aren't. */
+  private async asHost<T>(
+    url: string,
+    init?: RequestInit,
+  ): Promise<T> {
+    try {
+      return await this.request<T>(url, init);
+    } catch (error) {
+      if (error instanceof UnauthorizedError) {
+        await this.auth.login(
+          location.pathname + location.search,
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async request<T>(
+    url: string,
+    init?: RequestInit,
+  ): Promise<T> {
+    await this.auth.init();
+    const response = await fetch(
+      url,
+      withAuth(init, this.auth.idToken()),
+    );
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message =
+        (body as { error?: string }).error ??
+        response.statusText;
+      throw response.status === 401
+        ? new UnauthorizedError(message)
+        : new Error(message);
+    }
+    return body as T;
   }
 }
 
 const game = (id: string) =>
   `/api/games/${encodeURIComponent(id)}`;
-
-async function request<T>(
-  url: string,
-  init?: RequestInit,
-): Promise<T> {
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    headers: init?.body
-      ? { 'content-type': 'application/json' }
-      : {},
-    ...init,
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(
-      (body as { error?: string }).error ?? response.statusText,
-    );
-  }
-  return body as T;
-}

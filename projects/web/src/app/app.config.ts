@@ -1,4 +1,8 @@
 import {
+  provideHttpClient,
+  withFetch,
+} from '@angular/common/http';
+import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -7,6 +11,7 @@ import {
   provideRouter,
   withComponentInputBinding,
 } from '@angular/router';
+import { provideOAuthClient } from 'angular-oauth2-oidc';
 
 import { routes } from './app.routes';
 
@@ -15,5 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
     provideClientHydration(),
+    provideHttpClient(withFetch()),
+    provideOAuthClient(),
   ],
 };

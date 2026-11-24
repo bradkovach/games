@@ -9,5 +9,8 @@
     "source.fixAll.eslint": "explicit"
   },
   "eslint.validate": ["typescript", "html"],
-  "prettier.requireConfig": true
+  "prettier.requireConfig": true,
+  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
 }

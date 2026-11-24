@@ -11,9 +11,8 @@ import {
   RouterLink,
 } from '@angular/router';
 
-import type { Me } from '../../shared/protocol';
-
 import { Api } from '../services/api';
+import { AuthService } from '../services/auth';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,9 +76,9 @@ import { Api } from '../services/api';
           </p>
         } @else {
           <p>Hosting requires signing in.</p>
-          <a href="/auth/login?returnTo=/"
-            ><button type="button">Sign in</button></a
-          >
+          <button type="button" (click)="login()">
+            Sign in
+          </button>
         }
       </section>
       <section class="panel">
@@ -103,12 +102,13 @@ export class HomePage implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<null | string>(null);
   protected readonly loading = signal(true);
-  protected readonly me = signal<Me | null>(null);
+  protected readonly me = inject(AuthService).me;
   protected readonly mode = signal<'classic' | 'tycoon'>(
     'classic',
   );
   protected readonly secret = signal(false);
   private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -127,16 +127,19 @@ export class HomePage implements OnInit {
     }
   }
 
+  async login(): Promise<void> {
+    await this.auth.login('/');
+  }
+
   async logout(): Promise<void> {
-    await this.api.logout();
-    this.me.set(null);
+    await this.auth.logout();
   }
 
   async ngOnInit(): Promise<void> {
     this.error.set(
       this.route.snapshot.queryParamMap.get('error'),
     );
-    this.me.set(await this.api.me());
+    await this.auth.init();
     this.loading.set(false);
   }
 }

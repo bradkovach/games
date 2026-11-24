@@ -18,6 +18,15 @@ describe('DisposeStockComponent', () => {
     fixture.componentRef.setInput(
       'view',
       makeTestView({
+        // Tower 1A-3A merges Sackson 5A-6A via 4A: 6 tiles.
+        board: {
+          '1A': 'tower',
+          '2A': 'tower',
+          '3A': 'tower',
+          '4A': null,
+          '5A': 'sackson',
+          '6A': 'sackson',
+        },
         chains: [
           {
             active: true,
@@ -42,6 +51,16 @@ describe('DisposeStockComponent', () => {
           id: 'a',
           stock: { ...STOCK, sackson: 5 },
         },
+        phase: {
+          acquired: 'sackson',
+          kind: 'disposeStock',
+          mergemaker: 'a',
+          playerId: 'a',
+          queue: [],
+          remaining: [],
+          survivor: 'tower',
+          tile: '4A',
+        },
       }),
     );
     TestBed.tick();
@@ -59,12 +78,13 @@ describe('DisposeStockComponent', () => {
     button('Trade two more').click();
     await fixture.whenStable();
     expect(button('Trade two more').disabled).toBe(true);
-    // 1 Tower ($300) for 2 Sackson ($400 each) loses $500.
-    expect(el.querySelector('.prices')?.textContent).toContain(
-      '−$500',
-    );
+    // Tower rises to $600 at 6 tiles; 1 Tower for 2 Sackson
+    // ($400 each) loses $200.
+    const prices = el.querySelector('.prices')?.textContent;
+    expect(prices).toContain('$300 → $600/share');
+    expect(prices).toContain('−$200');
     expect(el.querySelector('.net')?.textContent).toContain(
-      '−$500',
+      '−$200',
     );
     for (let i = 0; i < 3; i++) {
       button('Sell one more').click();

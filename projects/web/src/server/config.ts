@@ -8,7 +8,6 @@ export interface ServerConfig {
   gameIdleMs?: number;
   oidc: {
     clientId: string;
-    clientSecret: string;
     issuer: string;
   };
   publicUrl: string;
@@ -21,7 +20,7 @@ export function loadConfig(): ServerConfig {
     process.env['SESSION_SECRET']?.trim() || undefined;
   if (!secret) {
     console.warn(
-      'SESSION_SECRET is not set; sessions reset on restart.',
+      'SESSION_SECRET is not set; seats and invites reset on restart.',
     );
   }
   const publicUrl = env('PUBLIC_URL', 'http://localhost:4200');
@@ -39,10 +38,6 @@ export function loadConfig(): ServerConfig {
     gameIdleMs: minutes('GAME_IDLE_MINUTES', 15) * 60_000,
     oidc: {
       clientId: env('OIDC_CLIENT_ID', 'acquire'),
-      clientSecret: env(
-        'OIDC_CLIENT_SECRET',
-        'acquire-dev-secret',
-      ),
       issuer: env('OIDC_ISSUER', 'http://localhost:5556/dex'),
     },
     publicUrl,

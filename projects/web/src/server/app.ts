@@ -4,7 +4,6 @@ import {
   AngularNodeAppEngine,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
-import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -19,7 +18,14 @@ import {
   JoinRequestSchema,
   type ServerMessage,
 } from '../shared/protocol';
-import { currentUser, registerAuth } from './auth';
+import {
+  authenticate,
+  type AuthServices,
+  createHostVerifier,
+  registerAuth,
+  requireHost,
+  type Strategy,
+} from './auth';
 import { loadConfig, type ServerConfig } from './config';
 import { Store } from './db';
 import { type Connection, GameHub, HttpError } from './hub';
@@ -68,7 +74,6 @@ export function buildApp(
   });
   app.addHook('onClose', async () => hub?.dispose());
 
-  app.register(fastifyCookie, { secret: config.secret });
   app.register(fastifyWebsocket, {
     options: { maxPayload: 64 * 1024 },
   });
@@ -96,56 +101,73 @@ export function buildApp(
   });
 
   app.register(async (scoped) => {
-    registerAuth(scoped, config, (user) =>
+    registerAuth(scoped, config);
+    const verifyHost = createHostVerifier(config, (user) =>
       services().store.upsertUser(user),
     );
-
-    scoped.post('/api/games', async (request, reply) => {
-      const user = currentUser(request);
-      if (!user)
-        return reply.code(401).send({ error: 'Sign in first' });
-      const settings = CreateGameSchema.parse(
-        request.body ?? {},
+    const auth = (...strategies: Strategy[]) =>
+      authenticate(
+        {
+          gameForInvite: (code) =>
+            services().hub.gameForInvite(code),
+          seatForToken: (gameId, token) =>
+            services().hub.authenticateSeat(gameId, token),
+          verifyHost,
+        } satisfies AuthServices,
+        ...strategies,
       );
-      return services().hub.createGame(user, settings);
-    });
 
-    scoped.get('/api/games/:id/host', async (request) => {
-      const { id } = request.params as { id: string };
-      return services().hub.hostStatus(
-        id,
-        currentUser(request)?.id,
-      );
-    });
+    scoped.post(
+      '/api/games',
+      { preHandler: auth('host') },
+      async (request) => {
+        const settings = CreateGameSchema.parse(
+          request.body ?? {},
+        );
+        return services().hub.createGame(
+          requireHost(request),
+          settings,
+        );
+      },
+    );
+
+    scoped.get(
+      '/api/games/:id/host',
+      { preHandler: auth('host', 'token', 'anonymous') },
+      async (request) => {
+        const { id } = request.params as { id: string };
+        return services().hub.hostStatus(
+          id,
+          request.auth?.kind === 'host'
+            ? request.auth.user.id
+            : undefined,
+        );
+      },
+    );
 
     scoped.post(
       '/api/games/:id/invites',
-      async (request, reply) => {
-        const user = currentUser(request);
-        if (!user)
-          return reply
-            .code(401)
-            .send({ error: 'Sign in first' });
+      { preHandler: auth('host') },
+      async (request) => {
         const { id } = request.params as { id: string };
-        return services().hub.invite(id, user.id);
+        return services().hub.invite(
+          id,
+          requireHost(request).id,
+        );
       },
     );
 
     scoped.post(
       '/api/games/:id/seat',
-      async (request, reply) => {
-        const user = currentUser(request);
-        if (!user)
-          return reply
-            .code(401)
-            .send({ error: 'Sign in first' });
+      { preHandler: auth('host') },
+      async (request) => {
         const { id } = request.params as { id: string };
         const { avatar, name } = HostSeatSchema.parse(
           request.body,
         );
         return services().hub.seatHost(
           id,
-          user.id,
+          requireHost(request).id,
           name,
           avatar,
         );
@@ -154,31 +176,35 @@ export function buildApp(
 
     scoped.post(
       '/api/games/:id/start',
-      async (request, reply) => {
-        const user = currentUser(request);
-        if (!user)
-          return reply
-            .code(401)
-            .send({ error: 'Sign in first' });
+      { preHandler: auth('host') },
+      async (request) => {
         const { id } = request.params as { id: string };
-        services().hub.start(id, user.id);
+        services().hub.start(id, requireHost(request).id);
         return { ok: true };
       },
     );
 
-    scoped.post('/api/join', async (request) => {
-      const body = JoinRequestSchema.parse(request.body);
-      return services().hub.join(
-        body.code,
-        body.name,
-        body.avatar,
-      );
-    });
+    scoped.post(
+      '/api/join',
+      { preHandler: auth('pin') },
+      async (request) => {
+        const body = JoinRequestSchema.parse(request.body);
+        return services().hub.join(
+          body.code,
+          body.name,
+          body.avatar,
+        );
+      },
+    );
 
-    scoped.get('/api/join/avatars', async (request) => {
-      const { code } = AvatarsQuerySchema.parse(request.query);
-      return { taken: services().hub.avatarsTaken(code) };
-    });
+    scoped.get(
+      '/api/join/avatars',
+      { preHandler: auth('pin') },
+      async (request) => {
+        const { code } = AvatarsQuerySchema.parse(request.query);
+        return { taken: services().hub.avatarsTaken(code) };
+      },
+    );
 
     scoped.get('/api/health', async () => {
       services().store.ping();

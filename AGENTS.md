@@ -42,9 +42,23 @@ npm run ui:check                  # after npm run build
   needed). Extend it when changing frame layout, preferences or the
   action panel. It also fast-forwards a game to a dispose-stock
   decision and screenshots it. Screenshots go to `/tmp/acquire-ui-check`.
+- `tools/dev.mjs` (`npm start`): `ng serve web` plus a preflight
+  check and health check of the dev WebSocket listener (port 4001).
 - `tools/seed.mjs`: `seedGame`, `runBot`, `startGame`, `connect` for
-  scripting games against a server you started with a known
-  `SESSION_SECRET`.
+  scripting games against a server whose `OIDC_ISSUER` is a
+  `startFakeOidc()` issuer (also exported from `seed.mjs`; it
+  mints host ID tokens, so no Dex is needed).
+
+## Auth
+
+Host sign-in is cookie-free: the browser runs the OIDC code flow
+with PKCE (`angular-oauth2-oidc`, `AuthService`), keeps tokens in
+`localStorage` and sends the ID token as a Bearer header. The server
+has no session; `authenticate(...strategies)` in
+`server/auth.ts` (`host`, `pin`, `token`, `anonymous`) verifies it
+against Dex's JWKS. Seat tokens and invites still use
+`SESSION_SECRET`. Dev proxy overrides live in
+`projects/web/proxy.config.mjs`.
 
 When you build a testing helper that proves useful, put it in
 `tools/` and document it here and in the README.

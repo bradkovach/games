@@ -162,6 +162,16 @@ export class GameHub {
     return this.store.getGame(gameId) !== undefined;
   }
 
+  /** The game an invite PIN or link points to, if still valid. */
+  gameForInvite(code: string): null | string {
+    const pin = normalizePin(code);
+    return (
+      (pin
+        ? this.store.findPin(pin)
+        : verifyInvite(this.secret, code)) ?? null
+    );
+  }
+
   handle(
     gameId: string,
     connection: Connection,

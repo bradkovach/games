@@ -9,6 +9,14 @@ export const routes: Routes = [
   },
   {
     loadComponent: () =>
+      import('./pages/auth-callback').then(
+        (m) => m.AuthCallbackPage,
+      ),
+    path: 'auth/callback',
+    title: 'Signing in · Acquire',
+  },
+  {
+    loadComponent: () =>
       import('./pages/join').then((m) => m.JoinPage),
     path: 'join',
     title: 'Join game · Acquire',

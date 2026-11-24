@@ -4,172 +4,229 @@ import type {
   FastifyRequest,
 } from 'fastify';
 
-import * as oidc from 'openid-client';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 
 import type { Me } from '../shared/protocol';
 import type { ServerConfig } from './config';
+import type { SeatRow } from './db';
 
 import { HttpError } from './hub';
 
-const SESSION_COOKIE = 'acq_session';
-const LOGIN_COOKIE = 'acq_oidc';
+/** What a successful strategy proves about the caller. */
+export type AuthResult =
+  | { code: string; gameId: string; kind: 'pin' }
+  | { kind: 'anonymous' }
+  | { kind: 'host'; user: Me }
+  | { kind: 'token'; seat: SeatRow };
 
-const LoginStateSchema = z.object({
-  returnTo: z.string(),
-  state: z.string(),
-  verifier: z.string(),
-});
-
-const MeSchema = z.object({
-  email: z.string().optional(),
-  id: z.string(),
-  name: z.string(),
-});
-
-export function currentUser(request: FastifyRequest): Me | null {
-  const raw = request.cookies[SESSION_COOKIE];
-  if (!raw) return null;
-  const unsigned = request.unsignCookie(raw);
-  if (!unsigned.valid || !unsigned.value) return null;
-  const parsed = MeSchema.safeParse(safeJson(unsigned.value));
-  return parsed.success ? parsed.data : null;
+/** The lookups strategies need; the app wires these to the hub. */
+export interface AuthServices {
+  /** The game an invite PIN or link points to, if valid. */
+  gameForInvite(code: string): null | string;
+  seatForToken(gameId: string, token: string): null | SeatRow;
+  verifyHost(token: string): Promise<Me>;
 }
 
-/** OIDC login against Dex (or any OIDC provider). */
-export function registerAuth(
-  app: FastifyInstance,
-  config: ServerConfig,
-  onLogin: (user: Me) => void,
-): void {
-  const secure = config.publicUrl.startsWith('https:');
-  const redirectUri = `${config.publicUrl}/auth/callback`;
-  let discovered: Promise<oidc.Configuration> | undefined;
+export type Strategy = 'anonymous' | 'host' | 'pin' | 'token';
 
-  const client = () => {
-    discovered ??= oidc
-      .discovery(
-        new URL(config.oidc.issuer),
-        config.oidc.clientId,
-        config.oidc.clientSecret,
-        undefined,
-        config.oidc.issuer.startsWith('http:')
-          ? { execute: [oidc.allowInsecureRequests] }
-          : undefined,
-      )
-      .catch((error: unknown) => {
-        discovered = undefined;
-        app.log.error(error, 'OIDC discovery failed');
-        throw new HttpError(
-          503,
-          'Sign-in provider is unavailable',
-        );
-      });
-    return discovered;
-  };
-
-  const cookieOptions = (maxAge: number) => ({
-    httpOnly: true,
-    maxAge,
-    path: '/',
-    sameSite: 'lax' as const,
-    secure,
-    signed: true,
-  });
-
-  app.get('/auth/login', async (request, reply) => {
-    const query = request.query as { returnTo?: string };
-    const returnTo = safeReturnTo(query.returnTo);
-    const verifier = oidc.randomPKCECodeVerifier();
-    const state = oidc.randomState();
-    const url = oidc.buildAuthorizationUrl(await client(), {
-      code_challenge:
-        await oidc.calculatePKCECodeChallenge(verifier),
-      code_challenge_method: 'S256',
-      redirect_uri: redirectUri,
-      scope: 'openid email profile',
-      state,
-    });
-    reply.setCookie(
-      LOGIN_COOKIE,
-      JSON.stringify({ returnTo, state, verifier }),
-      cookieOptions(600),
-    );
-    return reply.redirect(url.href);
-  });
-
-  app.get('/auth/callback', async (request, reply) => {
-    const raw = request.cookies[LOGIN_COOKIE];
-    const unsigned = raw ? request.unsignCookie(raw) : undefined;
-    const login = LoginStateSchema.safeParse(
-      unsigned?.valid ? safeJson(unsigned.value ?? '') : null,
-    );
-    if (!login.success) return failLogin(reply, 'Login expired');
-    reply.clearCookie(LOGIN_COOKIE, { path: '/' });
-    try {
-      const tokens = await oidc.authorizationCodeGrant(
-        await client(),
-        new URL(request.url, config.publicUrl),
-        {
-          expectedState: login.data.state,
-          pkceCodeVerifier: login.data.verifier,
-        },
-      );
-      const claims = tokens.claims();
-      if (!claims)
-        return failLogin(reply, 'No identity returned');
-      const email =
-        typeof claims['email'] === 'string'
-          ? claims['email']
-          : undefined;
-      const name =
-        typeof claims['name'] === 'string'
-          ? claims['name']
-          : (email ?? 'Host');
-      const user: Me = { email, id: claims.sub, name };
-      onLogin(user);
-      reply.setCookie(
-        SESSION_COOKIE,
-        JSON.stringify(user),
-        cookieOptions(60 * 60 * 24 * 30),
-      );
-      return reply.redirect(login.data.returnTo);
-    } catch (error) {
-      request.log.warn({ error }, 'OIDC callback failed');
-      return failLogin(reply, 'Login failed');
-    }
-  });
-
-  app.post('/auth/logout', async (_request, reply) => {
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
-    return { ok: true };
-  });
-
-  app.get('/api/me', async (request, reply) => {
-    const user = currentUser(request);
-    return (
-      user ?? reply.code(401).send({ error: 'Not signed in' })
-    );
-  });
-}
-
-function failLogin(reply: FastifyReply, message: string) {
-  return reply.redirect(
-    `/?error=${encodeURIComponent(message)}`,
-  );
-}
-
-function safeJson(value: string): unknown {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
+declare module 'fastify' {
+  interface FastifyRequest {
+    auth: AuthResult | null;
   }
 }
 
-/** Only allow same-site relative redirects. */
-function safeReturnTo(value: string | undefined): string {
-  return value?.startsWith('/') && !value.startsWith('//')
-    ? value
-    : '/';
+type Outcome =
+  /** No credential of this kind was presented. */
+  | 'absent'
+  | AuthResult
+  /** A credential was presented but is no good. */
+  | { error: string };
+
+const CHALLENGES: Record<Strategy, string | undefined> = {
+  anonymous: undefined,
+  host: 'Bearer realm="acquire"',
+  pin: 'Pin realm="acquire"',
+  token: 'Seat realm="acquire"',
+};
+
+const MISSING: Record<Strategy, string | undefined> = {
+  anonymous: undefined,
+  host: 'Sign in first',
+  pin: 'An invite code is required',
+  token: 'A seat token is required',
+};
+
+const ClaimsSchema = z.object({
+  email: z.string().optional(),
+  name: z.string().optional(),
+  sub: z.string().min(1),
+});
+
+/**
+ * Fastify preHandler that tries each strategy in order. A strategy
+ * that finds no credential is skipped; one that finds a bad
+ * credential rejects the request, so a request can't quietly fall
+ * back to a weaker kind of access. The first match is placed on
+ * `request.auth`.
+ */
+export function authenticate(
+  services: AuthServices,
+  ...strategies: Strategy[]
+) {
+  return async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    for (const strategy of strategies) {
+      const outcome = await attempt(services, strategy, request);
+      if (outcome === 'absent') continue;
+      if ('error' in outcome) {
+        return deny(reply, strategies, outcome.error);
+      }
+      request.auth = outcome;
+      return;
+    }
+    const wanted = strategies.flatMap((s) =>
+      MISSING[s] ? [MISSING[s]] : [],
+    );
+    return deny(reply, strategies, wanted.join(' or '));
+  };
+}
+
+/** Builds a verifier for ID tokens issued by `config.oidc`. */
+export function createHostVerifier(
+  config: ServerConfig,
+  onUser: (user: Me) => void,
+): (token: string) => Promise<Me> {
+  const { clientId, issuer } = config.oidc;
+  let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
+  const seen = new Map<string, string>();
+
+  const jwks = async () => {
+    if (keys) return keys;
+    const url = `${issuer.replace(/\/$/, '')}/.well-known/openid-configuration`;
+    const response = await fetch(url);
+    if (!response.ok)
+      throw new Error(`Discovery ${response.status}`);
+    const document = (await response.json()) as {
+      jwks_uri?: string;
+    };
+    if (!document.jwks_uri) throw new Error('No jwks_uri');
+    keys = createRemoteJWKSet(new URL(document.jwks_uri));
+    return keys;
+  };
+
+  return async (token) => {
+    let provider: Awaited<ReturnType<typeof jwks>>;
+    try {
+      provider = await jwks();
+    } catch {
+      throw new HttpError(
+        503,
+        'Sign-in provider is unavailable',
+      );
+    }
+    const { payload } = await jwtVerify(token, provider, {
+      audience: clientId,
+      issuer,
+    });
+    const claims = ClaimsSchema.parse(payload);
+    const user: Me = {
+      email: claims.email,
+      id: claims.sub,
+      name: claims.name ?? claims.email ?? 'Host',
+    };
+    const fingerprint = `${user.name}\n${user.email ?? ''}`;
+    if (seen.get(user.id) !== fingerprint) {
+      seen.set(user.id, fingerprint);
+      onUser(user);
+    }
+    return user;
+  };
+}
+
+/** Public sign-in settings for the browser's OIDC client. */
+export function registerAuth(
+  app: FastifyInstance,
+  config: ServerConfig,
+): void {
+  app.decorateRequest('auth', null);
+  app.get('/api/config', async () => ({
+    clientId: config.oidc.clientId,
+    issuer: config.oidc.issuer,
+  }));
+}
+
+/** The signed-in host, for routes guarded by the host strategy. */
+export function requireHost(request: FastifyRequest): Me {
+  if (request.auth?.kind !== 'host') {
+    throw new HttpError(401, 'Sign in first');
+  }
+  return request.auth.user;
+}
+
+async function attempt(
+  services: AuthServices,
+  strategy: Strategy,
+  request: FastifyRequest,
+): Promise<Outcome> {
+  const header = request.headers.authorization ?? '';
+  switch (strategy) {
+    case 'anonymous':
+      return { kind: 'anonymous' };
+    case 'host': {
+      const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1];
+      if (!token) return 'absent';
+      try {
+        return {
+          kind: 'host',
+          user: await services.verifyHost(token),
+        };
+      } catch (error) {
+        if (error instanceof HttpError) throw error;
+        request.log.info({ error }, 'Host token rejected');
+        return {
+          error: 'Your sign-in is invalid or has expired',
+        };
+      }
+    }
+    case 'pin': {
+      const { code } = {
+        ...(request.query as undefined | { code?: unknown }),
+        ...(request.body as undefined | { code?: unknown }),
+      };
+      if (typeof code !== 'string' || !code) return 'absent';
+      const gameId = services.gameForInvite(code);
+      return gameId
+        ? { code, gameId, kind: 'pin' }
+        : { error: 'Invalid or expired invite' };
+    }
+    case 'token': {
+      const raw = request.headers['x-seat-token'];
+      const token =
+        (typeof raw === 'string' ? raw : undefined) ??
+        /^Seat\s+(\S+)$/i.exec(header)?.[1];
+      const { id } = (request.params ?? {}) as { id?: string };
+      if (!token) return 'absent';
+      const seat = id ? services.seatForToken(id, token) : null;
+      return seat
+        ? { kind: 'token', seat }
+        : { error: 'Invalid seat' };
+    }
+  }
+}
+
+function deny(
+  reply: FastifyReply,
+  strategies: Strategy[],
+  message: string,
+) {
+  const challenges = strategies.flatMap((s) =>
+    CHALLENGES[s] ? [CHALLENGES[s]] : [],
+  );
+  return reply
+    .code(401)
+    .header('www-authenticate', challenges)
+    .send({ error: message });
 }

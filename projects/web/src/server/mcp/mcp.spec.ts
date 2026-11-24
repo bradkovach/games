@@ -1,5 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { LegalMoves, PlayerView } from 'engine';
+import type { FastifyInstance } from 'fastify';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -15,6 +16,7 @@ import type { GameHub } from '../hub';
 import type { AgentSeat } from './agent-seat';
 
 import { buildApp } from '../app';
+import { type FakeOidc, startFakeOidc } from '../fake-oidc';
 import { createAgentServer } from './server';
 
 interface Structured {
@@ -61,25 +63,24 @@ const TOOL_COMMANDS: Record<string, string> = {
 };
 
 describe('MCP endpoint', () => {
-  const app = buildApp({
-    config: {
-      allowedHosts: ['127.0.0.1', 'localhost'],
-      dataDir: ':memory:',
-      oidc: {
-        clientId: 'test',
-        clientSecret: 'test',
-        issuer: 'http://127.0.0.1:1/unused',
-      },
-      publicUrl: 'http://127.0.0.1',
-      secret: 'test-secret',
-    },
-    logger: false,
-    ssr: false,
-  });
+  let app: FastifyInstance;
+  let oidc: FakeOidc;
   let base = '';
   const clients: Client[] = [];
 
   beforeAll(async () => {
+    oidc = await startFakeOidc();
+    app = buildApp({
+      config: {
+        allowedHosts: ['127.0.0.1', 'localhost'],
+        dataDir: ':memory:',
+        oidc: { clientId: oidc.clientId, issuer: oidc.issuer },
+        publicUrl: 'http://127.0.0.1',
+        secret: 'test-secret',
+      },
+      logger: false,
+      ssr: false,
+    });
     await app.listen({ host: '127.0.0.1', port: 0 });
     const address = app.server.address();
     if (typeof address !== 'object' || !address)
@@ -90,6 +91,7 @@ describe('MCP endpoint', () => {
   afterAll(async () => {
     await Promise.all(clients.map((c) => c.close()));
     await app.close();
+    await oidc.close();
   });
 
   async function agent(): Promise<Client> {
@@ -125,10 +127,9 @@ describe('MCP endpoint', () => {
     };
   }
 
-  const cookie = () =>
-    `acq_session=${app.signCookie(
-      JSON.stringify({ id: 'host-user', name: 'Host' }),
-    )}`;
+  const hostAuth = async () => ({
+    authorization: `Bearer ${await oidc.mint({ id: 'host-user', name: 'Host' })}`,
+  });
 
   async function hostGame(): Promise<{
     grant: SeatGrant;
@@ -140,7 +141,7 @@ describe('MCP endpoint', () => {
           body: JSON.stringify(body),
           headers: {
             'content-type': 'application/json',
-            cookie: cookie(),
+            ...(await hostAuth()),
           },
           method: 'POST',
         })
@@ -153,7 +154,7 @@ describe('MCP endpoint', () => {
     })) as SeatGrant;
     const invite = (await (
       await fetch(`${base}/api/games/${grant.gameId}/invites`, {
-        headers: { cookie: cookie() },
+        headers: await hostAuth(),
         method: 'POST',
       })
     ).json()) as InviteInfo;
@@ -222,7 +223,7 @@ describe('MCP endpoint', () => {
     );
     const start = await fetch(
       `${base}/api/games/${grant.gameId}/start`,
-      { headers: { cookie: cookie() }, method: 'POST' },
+      { headers: await hostAuth(), method: 'POST' },
     );
     expect(start.status).toBe(200);
 

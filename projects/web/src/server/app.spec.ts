@@ -1,23 +1,37 @@
+import type { FastifyInstance } from 'fastify';
+
+import { generateKeyPair } from 'jose';
+
 import { buildApp } from './app';
+import { type FakeOidc, startFakeOidc } from './fake-oidc';
 
 describe('HTTP API', () => {
-  const app = buildApp({
-    config: {
-      allowedHosts: ['localhost'],
-      dataDir: ':memory:',
-      oidc: {
-        clientId: 'test',
-        clientSecret: 'test',
-        issuer: 'http://127.0.0.1:1/unused',
+  let app: FastifyInstance;
+  let oidc: FakeOidc;
+
+  beforeAll(async () => {
+    oidc = await startFakeOidc();
+    app = buildApp({
+      config: {
+        allowedHosts: ['localhost'],
+        dataDir: ':memory:',
+        oidc: { clientId: oidc.clientId, issuer: oidc.issuer },
+        publicUrl: 'http://test',
+        secret: 'test-secret',
       },
-      publicUrl: 'http://test',
-      secret: 'test-secret',
-    },
-    logger: false,
-    ssr: false,
+      logger: false,
+      ssr: false,
+    });
   });
 
-  afterAll(() => app.close());
+  afterAll(async () => {
+    await app.close();
+    await oidc.close();
+  });
+
+  const bearer = async (id: string) => ({
+    authorization: `Bearer ${await oidc.mint({ id, name: id })}`,
+  });
 
   it('reports health', async () => {
     const health = await app.inject({ url: '/api/health' });
@@ -31,25 +45,60 @@ describe('HTTP API', () => {
       method: 'POST',
       url: '/api/join',
     });
-    expect(avatar.statusCode).toBe(400);
+    expect(avatar.statusCode).toBe(401);
     const taken = await app.inject({
       url: '/api/join/avatars?code=000-000-000',
     });
-    expect(taken.statusCode).toBe(400);
+    expect(taken.statusCode).toBe(401);
   });
 
   it('requires sign-in to host', async () => {
-    const me = await app.inject({
-      method: 'GET',
-      url: '/api/me',
-    });
-    expect(me.statusCode).toBe(401);
     const create = await app.inject({
       body: { mode: 'classic' },
       method: 'POST',
       url: '/api/games',
     });
     expect(create.statusCode).toBe(401);
+    expect(create.headers['www-authenticate']).toEqual([
+      'Bearer realm="acquire"',
+    ]);
+  });
+
+  it('serves the public sign-in settings', async () => {
+    const config = await app.inject({ url: '/api/config' });
+    expect(config.json()).toEqual({
+      clientId: oidc.clientId,
+      issuer: oidc.issuer,
+    });
+  });
+
+  it('rejects expired, foreign and mis-addressed tokens', async () => {
+    const { privateKey } = await generateKeyPair('RS256');
+    const tokens = {
+      expired: await oidc.mint({}, { expiresIn: '-1m' }),
+      forged: await oidc.mint({}, { key: privateKey }),
+      wrongAudience: await oidc.mint({}, { audience: 'other' }),
+    };
+    for (const token of Object.values(tokens)) {
+      const response = await app.inject({
+        body: { mode: 'classic' },
+        headers: { authorization: `Bearer ${token}` },
+        method: 'POST',
+        url: '/api/games',
+      });
+      expect(response.statusCode).toBe(401);
+    }
+  });
+
+  it('takes no cookies', async () => {
+    const response = await app.inject({
+      body: { mode: 'classic' },
+      headers: await bearer('owner'),
+      method: 'POST',
+      url: '/api/games',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['set-cookie']).toBeUndefined();
   });
 
   it('rejects bad invites and malformed requests', async () => {
@@ -58,37 +107,36 @@ describe('HTTP API', () => {
       method: 'POST',
       url: '/api/join',
     });
-    expect(badPin.statusCode).toBe(400);
+    expect(badPin.statusCode).toBe(401);
     expect(badPin.json()).toEqual({
-      error: 'Invite is invalid or expired',
+      error: 'Invalid or expired invite',
     });
     const malformed = await app.inject({
       body: { code: '' },
       method: 'POST',
       url: '/api/join',
     });
-    expect(malformed.statusCode).toBe(400);
+    expect(malformed.statusCode).toBe(401);
+    expect(malformed.json()).toEqual({
+      error: 'An invite code is required',
+    });
   });
 
   it('lets only the host seat themselves and start', async () => {
     await app.ready();
-    const as = (id: string) => ({
-      cookie: `acq_session=${app.signCookie(
-        JSON.stringify({ id, name: id }),
-      )}`,
-    });
+    const as = (id: string) => bearer(id);
     const { gameId } = (
       await app.inject({
         body: { mode: 'classic' },
-        headers: as('owner'),
+        headers: await as('owner'),
         method: 'POST',
         url: '/api/games',
       })
     ).json() as { gameId: string };
 
-    const status = (who?: string) =>
+    const status = async (who?: string) =>
       app.inject({
-        headers: who ? as(who) : {},
+        headers: who ? await as(who) : {},
         url: `/api/games/${gameId}/host`,
       });
     expect((await status('owner')).json()).toEqual({
@@ -96,10 +144,10 @@ describe('HTTP API', () => {
     });
     expect((await status()).json()).toEqual({ isHost: false });
 
-    const seat = (who: string) =>
+    const seat = async (who: string) =>
       app.inject({
         body: { name: 'Owner' },
-        headers: as(who),
+        headers: await as(who),
         method: 'POST',
         url: `/api/games/${gameId}/seat`,
       });
@@ -109,9 +157,9 @@ describe('HTTP API', () => {
     expect(grant.json()).toMatchObject({ gameId });
     expect((await seat('owner')).statusCode).toBe(409);
 
-    const start = (who: string) =>
+    const start = async (who: string) =>
       app.inject({
-        headers: as(who),
+        headers: await as(who),
         method: 'POST',
         url: `/api/games/${gameId}/start`,
       });

@@ -1,4 +1,8 @@
-import { computeBonuses, sharePrice } from './pricing';
+import {
+  bonusPlaces,
+  computeBonuses,
+  sharePrice,
+} from './pricing';
 import { finalScore, rankPlayers } from './scoring';
 import { compareTiles, neighbors } from './tiles';
 
@@ -44,6 +48,23 @@ describe('computeBonuses', () => {
         'classic',
       ),
     ).toEqual({ a: 2000, b: 400, c: 400, d: 400 });
+  });
+
+  it('describes places, with ties spanning pooled positions', () => {
+    expect(
+      bonusPlaces({ a: 3, b: 3, c: 1 }, 'tower', 2, 'classic'),
+    ).toEqual([
+      {
+        each: 1500,
+        from: 0,
+        players: ['a', 'b'],
+        shares: 3,
+        span: 2,
+      },
+    ]);
+    expect(
+      bonusPlaces({ a: 1 }, 'tower', 2, 'tycoon'),
+    ).toMatchObject([{ from: 0, players: ['a'], span: 3 }]);
   });
 
   it('pays a tycoon sole holder primary and tertiary', () => {

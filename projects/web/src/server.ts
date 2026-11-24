@@ -33,7 +33,9 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
   if (!app.server.listening) {
     app
       .listen({ host: '127.0.0.1', port })
-      .catch(() => undefined);
+      .catch((error: unknown) => {
+        app.log.error(error, 'Dev WebSocket listener failed');
+      });
   }
 }
 

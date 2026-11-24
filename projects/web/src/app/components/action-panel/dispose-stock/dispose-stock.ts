@@ -10,7 +10,9 @@ import {
 import {
   CHAIN_NAMES,
   type ChainId,
+  mergedSize,
   type PlayerView,
+  sharePrice,
 } from 'engine';
 
 import { GameClient } from '../../../services/game-client';
@@ -86,7 +88,11 @@ import { TickerComponent } from '../../ticker/ticker';
           }}</span>
         </dt>
         <dd>
-          \${{ d.survivorPrice | number: '1.0-0' }}/share;
+          {{
+            d.survivorPrice !== d.mergedPrice
+              ? '$' + (d.survivorPrice | number: '1.0-0') + ' → '
+              : ''
+          }}\${{ d.mergedPrice | number: '1.0-0' }}/share;
           2-for-1 trade
           <span
             [class.gain]="d.tradeEdge > 0"
@@ -169,9 +175,9 @@ import { TickerComponent } from '../../ticker/ticker';
         />
       </p>
       <p class="muted">
-        Cash +\${{ value().cash | number: '1.0-0' }} now. Values
-        use today's prices; {{ names[d.survivor] }} usually rises
-        once the merger grows it.
+        Cash +\${{ value().cash | number: '1.0-0' }} now. Traded
+        shares are valued at {{ names[d.survivor] }}'s price once
+        the merger is done ({{ d.mergedSize }} tiles).
       </p>
       <p>
         <button
@@ -201,15 +207,23 @@ export class DisposeStockComponent {
     const bank = chainOf(survivor)?.bank ?? 0;
     const price = chainOf(acquired)?.price ?? 0;
     const survivorPrice = chainOf(survivor)?.price ?? 0;
+    const { phase } = view;
+    const merged =
+      phase.kind === 'disposeStock'
+        ? mergedSize(view, phase)
+        : (chainOf(survivor)?.size ?? 0);
+    const mergedPrice = sharePrice(survivor, merged);
     return {
       acquired,
       maxTrade: Math.min(owned - (owned % 2), bank * 2),
+      mergedPrice,
+      mergedSize: merged,
       owned,
       price,
       survivor,
       survivorPrice,
       /** What one 2-for-1 trade gains over selling both shares. */
-      tradeEdge: survivorPrice - price * 2,
+      tradeEdge: mergedPrice - price * 2,
     };
   });
   protected readonly names = CHAIN_NAMES;
@@ -230,13 +244,13 @@ export class DisposeStockComponent {
   });
   /**
    * The configured disposal in dollars: cash from sales, the value
-   * of the survivor shares received, and the net change compared
-   * with holding the same shares at today's price.
+   * of the survivor shares received at their post-merger price,
+   * and the net change compared with selling the same shares.
    */
   protected readonly value = computed(() => {
     const d = this.details();
     const trade = this.trade();
-    const traded = (trade / 2) * d.survivorPrice;
+    const traded = (trade / 2) * d.mergedPrice;
     return {
       cash: this.sell() * d.price,
       net: traded - trade * d.price,
