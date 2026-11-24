@@ -9,6 +9,7 @@
     "noImplicitReturns": true,
     "paths": {
       "engine": ["./dist/engine"],
+      "engine/*": ["./dist/engine/*"],
       "lib-acquire": ["./dist/lib-acquire"]
     },
     "noFallthroughCasesInSwitch": true,

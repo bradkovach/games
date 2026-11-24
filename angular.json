@@ -9,20 +9,24 @@
     "engine": {
       "projectType": "library",
       "root": "projects/engine",
-      "sourceRoot": "projects/engine/src",
+      "sourceRoot": "projects/engine",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/engine/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/engine/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/engine/tsconfig.lib.json",
+            "outputPath": "dist/engine"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test",
