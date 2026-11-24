@@ -11,8 +11,7 @@ import { TILE_HINTS } from '../tile-hints';
 
 /**
  * Compact always-visible strip under the board: who you are (or
- * whose turn it is), your cash and your tiles. Projected content
- * (e.g. links) is placed at the far end.
+ * whose turn it is), your cash and your tiles.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,12 +83,6 @@ import { TILE_HINTS } from '../tile-hints';
       color: var(--danger);
       text-decoration: line-through;
     }
-    .end {
-      align-items: center;
-      display: flex;
-      gap: 0.75rem;
-      margin-left: auto;
-    }
   `,
   template: `
     <span class="who">
@@ -126,7 +119,6 @@ import { TILE_HINTS } from '../tile-hints';
 })
 export class StatusBarComponent {
   readonly avatar = input<null | string | undefined>(null);
-  readonly bagCount = input.required<number>();
   readonly cash = input<null | number>(null);
   /** Short note beside the name, e.g. "Your turn". */
   readonly cue = input<null | string>(null);

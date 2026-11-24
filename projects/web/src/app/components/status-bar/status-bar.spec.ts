@@ -9,7 +9,6 @@ describe('StatusBarComponent', () => {
     ref.setInput('name', 'Ada');
     ref.setInput('avatar', '♞');
     ref.setInput('cash', 6000);
-    ref.setInput('bagCount', 80);
     ref.setInput('cue', 'Your turn');
     ref.setInput('turn', true);
     ref.setInput('hand', [
@@ -38,7 +37,6 @@ describe('StatusBarComponent', () => {
   it('omits cash and tiles for spectators', async () => {
     const fixture = TestBed.createComponent(StatusBarComponent);
     fixture.componentRef.setInput('name', 'Bob');
-    fixture.componentRef.setInput('bagCount', 12);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.cash')).toBeNull();

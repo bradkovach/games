@@ -3,7 +3,8 @@
 // the host lobby (invite, join on this device, rename, leave, start),
 // then seats the host and a bot, plays the host's turns through the
 // page on a phone viewport, and asserts layout behaviour.
-// Screenshots go to OUT_DIR.
+// A second game is fast-forwarded to a dispose-stock decision for a
+// screenshot of that panel. Screenshots go to OUT_DIR.
 //
 //   node tools/ui-check.mjs
 //
@@ -24,6 +25,7 @@ import {
   connect,
   runBot,
   seedGame,
+  simpleMove,
   sleep,
   startGame,
 } from './seed.mjs';
@@ -193,6 +195,90 @@ async function checkLobby(browser) {
   await boardPage.context().close();
 }
 
+/** Like simpleMove, but varies tiles and buys stock so mergers happen. */
+function mergerMove(view) {
+  const { phase } = view;
+  if (phase.kind === 'placeTile') {
+    const playable = view.me.hand.filter(
+      (t) => t.status === 'playable',
+    );
+    if (playable.length === 0) return { type: 'passPlacement' };
+    const pick =
+      playable[Math.floor(Math.random() * playable.length)];
+    return { type: 'placeTile', tile: pick.tile };
+  }
+  if (phase.kind === 'buyStock') {
+    const purchases = {};
+    let left = 3;
+    let cash = view.me.cash;
+    for (const c of view.chains) {
+      if (!c.active || left === 0) continue;
+      const n = Math.min(
+        left,
+        c.bank,
+        Math.floor(cash / c.price),
+      );
+      if (n > 0) {
+        purchases[c.chain] = n;
+        left -= n;
+        cash -= n * c.price;
+      }
+    }
+    return { type: 'endTurn', discardDead: true, purchases };
+  }
+  return simpleMove(view);
+}
+
+/**
+ * Plays whole games with fast bots in every seat until the host must
+ * decide what to do with stock of an acquired chain, then leaves the
+ * game paused there. Returns the host's seat, or null after `tries`.
+ */
+async function seedDisposeGame(tries = 10) {
+  for (let i = 0; i < tries; i++) {
+    const game = await seedGame({
+      base: BASE,
+      guests: ['Bob', 'Cy'],
+      secret: SECRET,
+    });
+    const seats = [game.host, ...game.guests];
+    const sockets = [];
+    const reached = new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), 30000);
+      seats.forEach((grant, index) => {
+        let lastSeq = -1;
+        sockets.push(
+          connect(BASE, grant, ({ seq, view }, send) => {
+            const { phase } = view;
+            if (phase.kind === 'gameOver') {
+              clearTimeout(timer);
+              resolve(false);
+              return;
+            }
+            if (phase.playerId !== grant.playerId) return;
+            if (phase.kind === 'disposeStock' && index === 0) {
+              clearTimeout(timer);
+              resolve(true);
+              return;
+            }
+            if (seq === lastSeq) return;
+            lastSeq = seq;
+            const command = mergerMove(view);
+            if (command) send({ type: 'command', command });
+          }),
+        );
+      });
+    });
+    await startGame(BASE, game);
+    const found = await reached;
+    for (const socket of await Promise.all(sockets)) {
+      socket.close();
+    }
+    if (found) return game.host;
+  }
+  return null;
+}
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({
@@ -285,6 +371,38 @@ async function main() {
     'tiles placed from the action panel',
   );
   await page.screenshot({ path: `${OUT}/phone.png` });
+
+  const disposeSeat = await seedDisposeGame();
+  check(
+    disposeSeat !== null,
+    'reached a dispose-stock decision',
+  );
+  if (disposeSeat) {
+    const context = await browser.newContext({
+      viewport: phone,
+    });
+    await context.addInitScript(
+      ([key, grant]) => localStorage.setItem(key, grant),
+      [
+        `acquire.seat.${disposeSeat.gameId}`,
+        JSON.stringify(disposeSeat),
+      ],
+    );
+    const disposePage = await context.newPage();
+    await disposePage.goto(
+      `${BASE}/game/${disposeSeat.gameId}/play`,
+    );
+    await disposePage.waitForSelector('app-dispose-stock');
+    await sleep(1200);
+    check(
+      (await disposePage.$('app-ticker')) !== null,
+      'dispose panel shows the net-change ticker',
+    );
+    await disposePage.screenshot({
+      path: `${OUT}/dispose-stock.png`,
+    });
+    await context.close();
+  }
 
   await page.click('app-panel >> text=Log');
   const collapsed = await page

@@ -24,6 +24,12 @@ const LOG_LINES = 25;
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 const chainName = (c: ChainId) => CHAIN_NAMES[c];
 
+/** Holdings label; shares of a chain that is off the board are worthless unless sold. */
+const held = (view: PlayerView, c: ChainId) =>
+  view.chains.find((x) => x.chain === c)?.active === false
+    ? `${chainName(c)} (not on board)`
+    : chainName(c);
+
 export interface Snapshot {
   chat: ChatMessage[];
   events: GameEvent[];
@@ -139,7 +145,12 @@ export function renderMoves(moves: LegalMoves): string {
     lines.push(
       `dispose_stock: you hold ${d.owned} ${chainName(d.acquired)} worth ${money(d.price)} each. ` +
         `sell + trade ≤ ${d.owned}; trade must be even and ≤ ${d.tradeMax} ` +
-        `(2 ${chainName(d.acquired)} → 1 ${chainName(d.survivor)}); the rest is kept.`,
+        `(2 ${chainName(d.acquired)} → 1 ${chainName(d.survivor)}); the rest is kept.` +
+        (d.tradeMax === 0
+          ? d.owned < 2
+            ? ' Trading is unavailable: you need at least 2 shares.'
+            : ` Trading is unavailable: the bank has no ${chainName(d.survivor)} left.`
+          : ''),
     );
   }
   if (moves.buy) {
@@ -221,7 +232,7 @@ export function renderSnapshot(snapshot: Snapshot): string {
     out.push('');
     out.push(`## You (${who(me.id)})`);
     const stock = CHAINS.filter((c) => (me.stock[c] ?? 0) > 0)
-      .map((c) => `${chainName(c)} ${me.stock[c]}`)
+      .map((c) => `${held(view, c)} ${me.stock[c]}`)
       .join(', ');
     out.push(
       `Cash ${money(me.cash)} · Stock: ${stock || 'none'}`,
@@ -257,7 +268,7 @@ export function renderSnapshot(snapshot: Snapshot): string {
             ? 'holdings secret'
             : `cash ${money(p.cash)}, stock ${
                 CHAINS.filter((c) => (p.stock?.[c] ?? 0) > 0)
-                  .map((c) => `${chainName(c)} ${p.stock?.[c]}`)
+                  .map((c) => `${held(view, c)} ${p.stock?.[c]}`)
                   .join(', ') || 'none'
               }`;
       out.push(

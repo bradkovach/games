@@ -172,6 +172,15 @@ interface Column {
         translate: 120% 0;
       }
     }
+    footer {
+      align-items: center;
+      color: var(--muted);
+      display: flex;
+      font-size: 0.8rem;
+      gap: 0.75rem;
+      justify-content: space-between;
+      padding: 0.35rem 0.25rem 0;
+    }
     @media (prefers-reduced-motion: reduce) {
       .coin::after {
         animation: none;
@@ -299,6 +308,12 @@ interface Column {
         }
       </tbody>
     </table>
+    @if (bagCount() !== null) {
+      <footer>
+        <span>{{ bagCount() }} tiles in bag</span>
+        <ng-content />
+      </footer>
+    }
   `,
 })
 export class InfoTableComponent {
@@ -306,6 +321,8 @@ export class InfoTableComponent {
   readonly avatars = input<ReadonlyMap<string, string>>(
     new Map(),
   );
+  /** Tiles left to draw; shown in a footer with projected links. */
+  readonly bagCount = input<null | number>(null);
   readonly chains = input.required<readonly ChainSummary[]>();
   readonly gameMode = input.required<GameMode>();
   readonly lockIcon = '\u{1F512}\u{FE0E}';

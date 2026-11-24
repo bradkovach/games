@@ -131,7 +131,9 @@ export function createAgentServer(
           text: [
             extra.prefix,
             `Status: ${shown}`,
-            STATUS_HINTS[shown],
+            shown === 'game_started' && moves?.myTurn
+              ? 'The game has started and it is your turn. Call exactly one tool from "Your options".'
+              : STATUS_HINTS[shown],
             text,
           ]
             .filter(Boolean)
@@ -174,7 +176,7 @@ export function createAgentServer(
     });
     if (!outcome.ok) {
       const result = report(seat, {
-        prefix: `That move was rejected: ${outcome.error}${rejectionHint(seat)}`,
+        prefix: `That move was rejected: ${outcome.error.replace(/\.?$/, '.')}${rejectionHint(seat)}`,
       });
       return { content: result.content, isError: true };
     }

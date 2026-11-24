@@ -40,7 +40,8 @@ npm run ui:check                  # after npm run build
   on a throwaway database and checks the player screen in headless
   Chrome (system Chrome via `playwright-core`; set `CHROME_PATH` if
   needed). Extend it when changing frame layout, preferences or the
-  action panel. Screenshots go to `/tmp/acquire-ui-check`.
+  action panel. It also fast-forwards a game to a dispose-stock
+  decision and screenshots it. Screenshots go to `/tmp/acquire-ui-check`.
 - `tools/seed.mjs`: `seedGame`, `runBot`, `startGame`, `connect` for
   scripting games against a server you started with a known
   `SESSION_SECRET`.

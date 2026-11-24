@@ -49,7 +49,6 @@ import { GameClient } from '../services/game-client';
           [name]="activeName()"
           [avatar]="client.avatars().get(activePlayer() ?? '')"
           [cue]="view.results ? 'Game over' : 'to play'"
-          [bagCount]="view.bagCount"
         />
         <aside class="side">
           @if (view.results; as results) {
@@ -69,6 +68,7 @@ import { GameClient } from '../services/game-client';
                 [gameMode]="view.settings.mode"
                 [active]="activePlayer()"
                 [avatars]="client.avatars()"
+                [bagCount]="view.bagCount"
               />
             </section>
             <app-panel key="log" heading="Log">

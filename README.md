@@ -275,7 +275,9 @@ or real players.
   headless Chrome at phone size. It checks that the action panel
   scrolls into view each turn, tiles can be placed from
   the action panel, panels collapse and stay collapsed, and the hide
-  navigation / hide board preferences work. Screenshots are saved to
+  navigation / hide board preferences work. It also fast-forwards a
+  separate three-player game to a dispose-stock decision and
+  screenshots that panel (`dispose-stock.png`). Screenshots are saved to
   `/tmp/acquire-ui-check`. Set `CHROME_PATH` if Chrome isn't at
   `/usr/bin/google-chrome`; `PORT`, `OUT_DIR` and `TURNS` are also
   read.

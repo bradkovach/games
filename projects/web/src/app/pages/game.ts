@@ -83,16 +83,9 @@ import { loadSeat } from '../services/seats';
             [avatar]="client.avatars().get(view.me.id)"
             [cash]="view.me.cash"
             [hand]="view.me.hand"
-            [bagCount]="view.bagCount"
             [cue]="turnCue()"
             [turn]="myTurn()"
-          >
-            <a
-              [routerLink]="['/game', id(), 'watch']"
-              target="_blank"
-              >Board view</a
-            >
-          </app-status-bar>
+          />
           <aside class="side">
             <section
               #actions
@@ -120,7 +113,14 @@ import { loadSeat } from '../services/seats';
                   [avatars]="client.avatars()"
                   [you]="client.you()"
                   [me]="view.me"
-                />
+                  [bagCount]="view.bagCount"
+                >
+                  <a
+                    [routerLink]="['/game', id(), 'watch']"
+                    target="_blank"
+                    >Board view</a
+                  >
+                </app-info-table>
               </section>
               <app-panel key="log" heading="Log">
                 <app-log-panel
