@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "serve:ssr:web": "node dist/web/server/server.mjs",
-    "dex": "docker compose up dex",
+    "dex": "docker compose up dex -d",
     "ui:check": "node tools/ui-check.mjs"
   },
   "private": true,

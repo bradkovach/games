@@ -1,0 +1,25 @@
+services:
+  dex:
+    image: ghcr.io/dexidp/dex:v2.41.1
+    command: ['dex', 'serve', '/etc/dex/config.yaml']
+    environment:
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-acquire-dev-secret}
+    ports:
+      # Reverse proxy: auth.zombarista.io -> this port
+      - '5556:5556'
+    volumes:
+      - ./dev/dex/config.yaml:/etc/dex/config.yaml:ro
+
+  # only uncomment if testing image builds
+  # acquire:
+  #   build: .
+  #   environment:
+  #     PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+  #     SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+  #     OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
+  #     OIDC_CLIENT_ID: acquire
+  #   ports:
+  #     # Reverse proxy: games.zombarista.io -> this port
+  #     - '4000:4000'
+  #   volumes:
+  #     - ./data/acquire:/data
