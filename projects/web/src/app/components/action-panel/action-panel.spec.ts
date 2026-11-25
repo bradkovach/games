@@ -1,4 +1,4 @@
-import type { CommandInput, PlayerView } from 'engine';
+import type { CommandInput, PlayerView } from 'engine/acquire';
 
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';

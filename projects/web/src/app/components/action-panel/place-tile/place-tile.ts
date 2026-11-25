@@ -5,7 +5,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { type PlayerView } from 'engine';
+import { type PlayerView } from 'engine/acquire';
 
 import { GameClient } from '../../../services/game-client';
 import { PreferencesService } from '../../../services/preferences';

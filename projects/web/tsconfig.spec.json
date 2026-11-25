@@ -5,7 +5,7 @@
   "compilerOptions": {
     "types": ["vitest/globals", "node"],
     "paths": {
-      "engine": ["../engine/src/public-api.ts"]
+      "engine/acquire": ["../engine/acquire/src/public-api.ts"]
     }
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]

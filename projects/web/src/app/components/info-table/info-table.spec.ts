@@ -1,4 +1,7 @@
-import type { ChainSummary, PlayerSummary } from 'engine';
+import type {
+  ChainSummary,
+  PlayerSummary,
+} from 'engine/acquire';
 
 import { TestBed } from '@angular/core/testing';
 

@@ -109,7 +109,7 @@ async function hostLobby(browser, game) {
   await signIn(context, game.token);
   const page = await context.newPage();
   page.on('dialog', (dialog) => dialog.accept());
-  await page.goto(`${BASE}/game/${game.gameId}`);
+  await page.goto(`${BASE}/acquire/${game.tableId}`);
   await page.waitForSelector('.players');
   return page;
 }
@@ -335,14 +335,14 @@ async function main() {
         }
       },
       [
-        `acquire.seat.${host.gameId}`,
+        `acquire.seat.${host.tableId}`,
         JSON.stringify(host),
         prefs,
       ],
     );
     const page = await context.newPage();
     await page.goto(
-      `${BASE}${path || `/game/${host.gameId}/play`}`,
+      `${BASE}${path || `/acquire/${host.tableId}/play`}`,
     );
     if (!path) await page.waitForSelector('.frame');
     return page;
@@ -414,13 +414,13 @@ async function main() {
     await context.addInitScript(
       ([key, grant]) => localStorage.setItem(key, grant),
       [
-        `acquire.seat.${disposeSeat.gameId}`,
+        `acquire.seat.${disposeSeat.tableId}`,
         JSON.stringify(disposeSeat),
       ],
     );
     const disposePage = await context.newPage();
     await disposePage.goto(
-      `${BASE}/game/${disposeSeat.gameId}/play`,
+      `${BASE}/acquire/${disposeSeat.tableId}/play`,
     );
     await disposePage.waitForSelector('app-dispose-stock');
     await sleep(1200);

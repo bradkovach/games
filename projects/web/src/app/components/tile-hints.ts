@@ -1,4 +1,4 @@
-import type { TileId, TileStatus } from 'engine';
+import type { TileId, TileStatus } from 'engine/acquire';
 
 export const TILE_HINTS: Record<TileStatus, string> = {
   dead: 'Dead: would merge two safe chains. Tick “discard dead tiles” when ending your turn to swap it for a new one.',

@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { pages } from '../../shared/routes';
 import { AvatarPickerComponent } from '../components/avatar-picker';
 import { Api } from '../services/api';
 import { saveSeat } from '../services/seats';
@@ -93,7 +94,12 @@ export class JoinPage implements OnInit {
         this.avatar() ?? undefined,
       );
       saveSeat(grant);
-      await this.router.navigate(['/game', grant.gameId]);
+      await this.router.navigateByUrl(
+        pages.game.table({
+          gameSlug: grant.gameSlug,
+          tableId: grant.tableId,
+        }),
+      );
     } catch (error) {
       this.error.set((error as Error).message);
       void this.loadTaken();

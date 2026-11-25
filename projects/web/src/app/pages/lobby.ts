@@ -17,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import type { InviteInfo } from '../../shared/protocol';
 
+import { pages } from '../../shared/routes';
 import { AvatarPickerComponent } from '../components/avatar-picker';
 import { ChatPanelComponent } from '../components/chat-panel/chat-panel';
 import { Api } from '../services/api';
@@ -242,9 +243,7 @@ const INVITE_MARGIN_MS = 60_000;
             </section>
           } @else {
             <p>
-              <a [routerLink]="['/game', id(), 'watch']"
-                >Watch the board</a
-              >
+              <a [routerLink]="watchUrl()">Watch the board</a>
             </p>
           }
         </div>
@@ -282,7 +281,8 @@ const INVITE_MARGIN_MS = 60_000;
   `,
 })
 export class LobbyPage implements OnInit {
-  readonly id = input.required<string>();
+  readonly gameSlug = input.required<string>();
+  readonly tableId = input.required<string>();
   protected readonly busy = signal(false);
   protected readonly client = inject(GameClient);
   protected readonly hostName = signal('');
@@ -328,6 +328,12 @@ export class LobbyPage implements OnInit {
   protected readonly takenAvatars = computed(() =>
     (this.client.lobby()?.players ?? []).map((p) => p.avatar),
   );
+  protected readonly watchUrl = computed(() =>
+    pages.game.table.watch({
+      gameSlug: this.gameSlug(),
+      tableId: this.tableId(),
+    }),
+  );
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -336,21 +342,23 @@ export class LobbyPage implements OnInit {
 
   constructor() {
     effect(() => {
-      if (!this.client.lobby()?.started) return;
+      if (!this.client.started()) return;
       clearTimeout(this.renewTimer);
-      void this.router.navigate(
-        [
-          '/game',
-          this.id(),
-          this.client.you() ? 'play' : 'watch',
-        ],
+      const ids = {
+        gameSlug: this.gameSlug(),
+        tableId: this.tableId(),
+      };
+      void this.router.navigateByUrl(
+        this.client.you()
+          ? pages.game.table.play(ids)
+          : pages.game.table.watch(ids),
         { replaceUrl: true },
       );
     });
     // A seat removed elsewhere leaves a dead token behind.
     effect(() => {
       if (this.client.error() !== 'Invalid seat') return;
-      clearSeat(this.id());
+      clearSeat(this.tableId());
       this.client.reconnect(true);
     });
     this.destroyRef.onDestroy(() =>
@@ -359,10 +367,10 @@ export class LobbyPage implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    this.client.connect(this.id());
+    this.client.connect(this.gameSlug(), this.tableId());
     const [status] = await Promise.all([
       this.api
-        .hostStatus(this.id())
+        .hostStatus(this.gameSlug(), this.tableId())
         .catch(() => ({ isHost: false })),
       this.auth.init(),
     ]);
@@ -388,7 +396,7 @@ export class LobbyPage implements OnInit {
     this.busy.set(true);
     this.startError.set(null);
     try {
-      await this.api.startGame(this.id());
+      await this.api.startGame(this.gameSlug(), this.tableId());
     } catch (error) {
       this.startError.set((error as Error).message);
     } finally {
@@ -405,7 +413,8 @@ export class LobbyPage implements OnInit {
     this.seatError.set(null);
     try {
       const grant = await this.api.seatHost(
-        this.id(),
+        this.gameSlug(),
+        this.tableId(),
         name.trim(),
         this.seatAvatar() ?? undefined,
       );
@@ -420,9 +429,12 @@ export class LobbyPage implements OnInit {
 
   /** Keeps a fresh invite on screen until the game starts. */
   private async renewInvite(): Promise<void> {
-    if (this.client.lobby()?.started) return;
+    if (this.client.started()) return;
     try {
-      const info = await this.api.invite(this.id());
+      const info = await this.api.invite(
+        this.gameSlug(),
+        this.tableId(),
+      );
       this.invite.set(info);
       this.inviteError.set(null);
       this.renewTimer = setTimeout(

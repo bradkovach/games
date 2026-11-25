@@ -1,4 +1,4 @@
-import type { PlayerView } from 'engine';
+import type { PlayerView } from 'engine/acquire';
 
 import { renderSnapshot } from './render';
 
@@ -55,6 +55,7 @@ describe('renderSnapshot', () => {
       chat: [],
       events: [],
       lobby: {
+        gameSlug: 'acquire',
         hostPlayerId: 'a',
         id: 'g',
         players: [
@@ -63,7 +64,7 @@ describe('renderSnapshot', () => {
           { avatar: '☄', id: 'c', name: 'Carol' },
         ],
         settings: { mode: 'classic', secretHoldings: true },
-        started: true,
+        status: 'in_game',
       },
       moves: null,
       playerId: 'a',

@@ -13,7 +13,7 @@ import {
   CHAINS,
   type GameMode,
   rankPlayers,
-} from 'engine';
+} from 'engine/acquire';
 
 import {
   emptyScoreboard,

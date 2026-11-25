@@ -1,15 +1,15 @@
 {
   "mcpServers": {
     "Alice": {
-      "url": "http://localhost:4200/mcp",
+      "url": "http://localhost:4200/mcp/acquire",
       "type": "http"
     },
     "Bob": {
-      "url": "http://localhost:4200/mcp",
+      "url": "http://localhost:4200/mcp/acquire",
       "type": "http"
     },
     "Charlie": {
-      "url": "http://localhost:4200/mcp",
+      "url": "http://localhost:4200/mcp/acquire",
       "type": "http"
     }
   }

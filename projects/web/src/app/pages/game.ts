@@ -1,4 +1,4 @@
-import type { PlayerView } from 'engine';
+import type { PlayerView } from 'engine/acquire';
 
 import {
   afterNextRender,
@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { pages } from '../../shared/routes';
 import { ActionPanelComponent } from '../components/action-panel/action-panel';
 import { BoardComponent } from '../components/board/board';
 import { ChatPanelComponent } from '../components/chat-panel/chat-panel';
@@ -50,11 +51,9 @@ import { loadSeat } from '../services/seats';
     @if (!hasSeat) {
       <section class="panel page">
         <p>You don't have a seat in this game.</p>
-        <a [routerLink]="['/game', id(), 'watch']"
-          >Watch the board instead</a
-        >
+        <a [routerLink]="watchUrl()">Watch the board instead</a>
       </section>
-    } @else if (client.lobby()?.started) {
+    } @else if (client.started()) {
       @if (view(); as view) {
         <div
           class="frame"
@@ -118,9 +117,7 @@ import { loadSeat } from '../services/seats';
                   [me]="view.me"
                   [bagCount]="view.bagCount"
                 >
-                  <a
-                    [routerLink]="['/game', id(), 'watch']"
-                    target="_blank"
+                  <a [routerLink]="watchUrl()" target="_blank"
                     >Board view</a
                   >
                 </app-info-table>
@@ -156,7 +153,8 @@ import { loadSeat } from '../services/seats';
   `,
 })
 export class GamePage implements OnInit {
-  readonly id = input.required<string>();
+  readonly gameSlug = input.required<string>();
+  readonly tableId = input.required<string>();
   protected readonly client = inject(GameClient);
   protected readonly activePlayer = computed(() => {
     // this.client.view()?.settings.mode
@@ -176,6 +174,12 @@ export class GamePage implements OnInit {
   protected hasSeat = true;
   protected readonly hints = computed(() =>
     tileHints(this.view()?.me.hand ?? []),
+  );
+  protected readonly lobbyUrl = computed(() =>
+    pages.game.table({
+      gameSlug: this.gameSlug(),
+      tableId: this.tableId(),
+    }),
   );
   protected readonly myName = computed(
     () =>
@@ -209,6 +213,12 @@ export class GamePage implements OnInit {
     const name = active && this.client.names().get(active);
     return name ? `Waiting for ${name}` : null;
   });
+  protected readonly watchUrl = computed(() =>
+    pages.game.table.watch({
+      gameSlug: this.gameSlug(),
+      tableId: this.tableId(),
+    }),
+  );
   private readonly actions =
     viewChild<ElementRef<HTMLElement>>('actions');
   /** Changes with each decision this player is asked to make. */
@@ -217,15 +227,17 @@ export class GamePage implements OnInit {
     if (!view || !this.myTurn()) return null;
     return `${view.phase.kind}:${this.client.log().length}`;
   });
+
   private readonly injector = inject(Injector);
+
   private readonly router = inject(Router);
 
   constructor() {
     // Seats are only playable once the host starts; wait in the lobby.
     effect(() => {
       const lobby = this.client.lobby();
-      if (lobby && !lobby.started) {
-        void this.router.navigate(['/game', this.id()], {
+      if (lobby?.status === 'in_lobby') {
+        void this.router.navigateByUrl(this.lobbyUrl(), {
           replaceUrl: true,
         });
       }
@@ -239,10 +251,10 @@ export class GamePage implements OnInit {
       });
     });
   }
-
   ngOnInit(): void {
-    this.hasSeat = loadSeat(this.id()) !== null;
-    if (this.hasSeat) this.client.connect(this.id());
+    this.hasSeat = loadSeat(this.tableId()) !== null;
+    if (this.hasSeat)
+      this.client.connect(this.gameSlug(), this.tableId());
   }
 
   protected readonly nameOf = (id: string) =>

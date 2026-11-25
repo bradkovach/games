@@ -1,4 +1,4 @@
-import type { PlayerView } from 'engine';
+import type { PlayerView } from 'engine/acquire';
 
 export const STOCK = {
   american: 0,

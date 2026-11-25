@@ -5,7 +5,7 @@ import {
   type GameMode,
   type GameResults,
   SHARES_PER_CHAIN,
-} from 'engine';
+} from 'engine/acquire';
 
 export interface ScoreboardPlayer {
   cash: number;

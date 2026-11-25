@@ -8,13 +8,14 @@ import {
   CommandSchema,
   legalMoves,
   TileIdSchema,
-} from 'engine';
+} from 'engine/acquire';
 import { z } from 'zod';
 
-import type { GameHub } from '../hub';
+import type { TableHub } from '../../tables/hub';
 
-import { AVATARS, isAvatar } from '../../shared/avatars';
-import { CHAT_MAX } from '../../shared/protocol';
+import { ACQUIRE_SLUG } from '../../../shared/acquire';
+import { AVATARS, isAvatar } from '../../../shared/avatars';
+import { CHAT_MAX } from '../../../shared/protocol';
 import { AgentSeat } from './agent-seat';
 import { logLines, names, renderSnapshot } from './render';
 import { PLAY_PROMPT, RULES_MARKDOWN } from './rules';
@@ -55,7 +56,7 @@ const OutputSchema = {
 
 /** Builds the MCP server for one agent connection. */
 export function createAgentServer(
-  hub: GameHub,
+  hub: TableHub,
   session: AgentSession,
 ): McpServer {
   const server = new McpServer(
@@ -84,7 +85,11 @@ export function createAgentServer(
     const { lobby, view } = seat;
     if (view?.phase.kind === 'gameOver') return 'game_over';
     if (view && legalMoves(view).myTurn) return 'your_turn';
-    if (!lobby?.started) return 'lobby';
+    if (
+      lobby?.status !== 'in_game' &&
+      lobby?.status !== 'finished'
+    )
+      return 'lobby';
     return 'waiting';
   };
 
@@ -97,7 +102,9 @@ export function createAgentServer(
     } = {},
   ): CallToolResult => {
     const { lobby, view } = seat;
-    session.shownStarted = seat.lobby?.started ?? false;
+    session.shownStarted = seat.lobby
+      ? seat.lobby.status !== 'in_lobby'
+      : false;
     const shown = extra.status ?? status(seat);
     const news = seat.takeNews();
     const moves = view ? legalMoves(view) : null;
@@ -278,7 +285,7 @@ export function createAgentServer(
         const code = inviteCode(invite);
         let grant;
         try {
-          grant = hub.join(code, name, glyph);
+          grant = hub.join(code, name, glyph, ACQUIRE_SLUG);
         } catch (error) {
           const message = (error as Error).message;
           if (/avatar/i.test(message)) {
@@ -294,7 +301,7 @@ export function createAgentServer(
         }
         const seat = new AgentSeat(
           hub,
-          grant.gameId,
+          grant.tableId,
           grant.playerId,
         );
         seated(seat);
@@ -326,7 +333,7 @@ export function createAgentServer(
         gameId: string;
         seatToken: string;
       }) => {
-        const row = hub.exists(gameId)
+        const row = hub.exists(gameId, ACQUIRE_SLUG)
           ? hub.authenticateSeat(gameId, seatToken)
           : null;
         if (!row)
@@ -381,7 +388,11 @@ export function createAgentServer(
             result = now;
             return true;
           }
-          if (!session.shownStarted && seat.lobby?.started) {
+          if (
+            !session.shownStarted &&
+            seat.lobby &&
+            seat.lobby.status !== 'in_lobby'
+          ) {
             result = 'game_started';
             return true;
           }

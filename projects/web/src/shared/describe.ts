@@ -2,7 +2,7 @@ import {
   CHAIN_NAMES,
   type ChainId,
   type GameEvent,
-} from 'engine';
+} from 'engine/acquire';
 
 const chain = (id: ChainId) => CHAIN_NAMES[id];
 const money = (n: number) => `$${n.toLocaleString()}`;

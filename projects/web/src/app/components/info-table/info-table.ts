@@ -12,7 +12,7 @@ import {
   type ChainSummary,
   type GameMode,
   type PlayerSummary,
-} from 'engine';
+} from 'engine/acquire';
 
 import { TickerComponent } from '../ticker/ticker';
 

@@ -1,4 +1,4 @@
-import type { GameEvent } from 'engine';
+import type { GameEvent } from 'engine/acquire';
 
 import { TestBed } from '@angular/core/testing';
 

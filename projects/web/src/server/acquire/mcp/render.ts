@@ -11,14 +11,12 @@ import {
   ROWS,
   sharePrice,
   tileId,
-} from 'engine';
+} from 'engine/acquire';
 
-import type {
-  ChatMessage,
-  LobbyInfo,
-} from '../../shared/protocol';
+import type { AcquireLobby } from '../../../shared/acquire';
+import type { ChatMessage } from '../../../shared/protocol';
 
-import { describeEvent } from '../../shared/describe';
+import { describeEvent } from '../../../shared/describe';
 
 /** Log lines shown per response before older ones are elided. */
 const LOG_LINES = 25;
@@ -35,7 +33,7 @@ const held = (view: PlayerView, c: ChainId) =>
 export interface Snapshot {
   chat: ChatMessage[];
   events: GameEvent[];
-  lobby: LobbyInfo | null;
+  lobby: AcquireLobby | null;
   moves: LegalMoves | null;
   playerId: string;
   view: null | PlayerView;
@@ -59,7 +57,7 @@ export function logLines(
 }
 
 export function names(
-  lobby: LobbyInfo | null,
+  lobby: AcquireLobby | null,
 ): Map<string, string> {
   return new Map(
     (lobby?.players ?? []).map((p) => [p.id, p.name]),

@@ -1,15 +1,16 @@
-import type { PlayerView, PublicView } from 'engine';
+import type { PlayerView, PublicView } from 'engine/acquire';
 
-import type { ServerMessage } from '../shared/protocol';
+import type { AcquireServerMessage as ServerMessage } from '../../shared/acquire';
 
-import { Store } from './db';
-import { type Connection, GameHub } from './hub';
+import { acquireModule } from '../acquire';
+import { type Connection, TableHub } from './hub';
+import { TableStore } from './store';
 
 function listener(playerId: null | string) {
   const messages: ServerMessage[] = [];
   const connection: Connection = {
     playerId,
-    send: (m) => messages.push(m),
+    send: (m) => messages.push(m as ServerMessage),
   };
   const lastView = () => {
     const states = messages.filter((m) => m.type === 'state');
@@ -18,23 +19,32 @@ function listener(playerId: null | string) {
   return { connection, lastView, messages };
 }
 
-describe('GameHub', () => {
+describe('TableHub', () => {
   const host = { id: 'u1', name: 'Host' };
-  let store: Store;
-  let hub: GameHub;
+  let store: TableStore;
+  let hub: TableHub;
 
   beforeEach(() => {
-    store = new Store(':memory:');
-    hub = new GameHub(store, 'test-secret', 'http://test');
+    store = new TableStore(':memory:', [acquireModule]);
+    hub = new TableHub(
+      store,
+      [acquireModule],
+      'test-secret',
+      'http://test',
+    );
   });
 
   async function seatedGame(secretHoldings: boolean) {
-    const { gameId } = hub.createGame(host, {
-      mode: 'classic',
-      secretHoldings,
-    });
+    const { tableId: gameId } = hub.createTable(
+      host,
+      'acquire',
+      {
+        mode: 'classic',
+        secretHoldings,
+      },
+    );
     const a = hub.seatHost(gameId, host.id, 'Host');
-    const invite = await hub.invite(a.gameId, host.id);
+    const invite = await hub.invite(a.tableId, host.id);
     const b = hub.join(invite.pin, 'Guest');
     return { a, b, invite };
   }
@@ -44,40 +54,85 @@ describe('GameHub', () => {
     expect(invite.pin).toMatch(/^\d{3}-\d{3}-\d{3}$/);
     expect(invite.qrSvg).toContain('<svg');
     await expect(
-      hub.invite(a.gameId, 'intruder'),
+      hub.invite(a.tableId, 'intruder'),
     ).rejects.toThrow('Only the host');
 
     expect(b.playerId).not.toBe(a.playerId);
-    expect(() => hub.start(a.gameId, 'intruder')).toThrow(
+    expect(() => hub.start(a.tableId, 'intruder')).toThrow(
       'Only the host',
     );
 
     const owner = listener(a.playerId);
-    hub.connect(a.gameId, owner.connection);
-    hub.start(a.gameId, host.id);
+    hub.connect(a.tableId, owner.connection);
+    hub.start(a.tableId, host.id);
     expect(owner.lastView()).toBeDefined();
-    expect(() => hub.start(a.gameId, host.id)).toThrow(
+    expect(() => hub.start(a.tableId, host.id)).toThrow(
       'already started',
     );
+    // Starting retires the PIN.
     expect(() => hub.join(invite.pin, 'Late')).toThrow(
-      'already started',
+      'invalid or expired',
     );
+  });
+
+  describe('tables', () => {
+    it('moves through statuses and clears the PIN on start', async () => {
+      const { a } = await seatedGame(false);
+      expect(store.getTable(a.tableId)?.status).toBe('in_lobby');
+      hub.start(a.tableId, host.id);
+      expect(store.getTable(a.tableId)?.status).toBe('in_game');
+      expect(
+        hub.games().find((g) => g.slug === 'acquire'),
+      ).toMatchObject({ inGame: 1, inLobby: 0 });
+    });
+
+    it('patches settings for the host while in the lobby only', async () => {
+      const { a } = await seatedGame(false);
+      expect(() =>
+        hub.patchTable(a.tableId, 'acquire', 'intruder', {
+          mode: 'tycoon',
+        }),
+      ).toThrow();
+      expect(
+        hub.patchTable(a.tableId, 'acquire', host.id, {
+          mode: 'tycoon',
+        }),
+      ).toEqual({
+        settings: { mode: 'tycoon', secretHoldings: false },
+      });
+      hub.start(a.tableId, host.id);
+      expect(() =>
+        hub.patchTable(a.tableId, 'acquire', host.id, {
+          mode: 'classic',
+        }),
+      ).toThrow('already started');
+    });
+
+    it('treats a table under the wrong slug as missing', async () => {
+      const { a } = await seatedGame(false);
+      expect(hub.exists(a.tableId, 'acquire')).toBe(true);
+      expect(hub.exists(a.tableId, 'other')).toBe(false);
+      expect(() => hub.assertSlug(a.tableId, 'other')).toThrow(
+        'not found',
+      );
+    });
   });
 
   it('persists events and replays them in a fresh hub', async () => {
     const { a } = await seatedGame(false);
     const owner = listener(a.playerId);
-    hub.connect(a.gameId, owner.connection);
-    hub.start(a.gameId, host.id);
+    hub.connect(a.tableId, owner.connection);
+    hub.start(a.tableId, host.id);
     const before = owner.lastView() as PlayerView;
 
-    const reloaded = new GameHub(
+    const reloaded = new TableHub(
       store,
+      [acquireModule],
       'test-secret',
       'http://t',
     );
     const again = listener(a.playerId);
-    reloaded.connect(a.gameId, again.connection);
+    reloaded.connect(a.tableId, again.connection);
     expect(again.lastView()).toEqual(before);
   });
 
@@ -87,9 +142,9 @@ describe('GameHub', () => {
     const guest = listener(b.playerId);
     const spectator = listener(null);
     for (const l of [owner, guest, spectator]) {
-      hub.connect(a.gameId, l.connection);
+      hub.connect(a.tableId, l.connection);
     }
-    hub.start(a.gameId, host.id);
+    hub.start(a.tableId, host.id);
 
     const ownerView = owner.lastView() as PlayerView;
     const guestView = guest.lastView() as PlayerView;
@@ -139,10 +194,14 @@ describe('GameHub', () => {
     };
 
     it('keeps avatars distinct when joining', async () => {
-      const { gameId } = hub.createGame(host, {
-        mode: 'classic',
-        secretHoldings: false,
-      });
+      const { tableId: gameId } = hub.createTable(
+        host,
+        'acquire',
+        {
+          mode: 'classic',
+          secretHoldings: false,
+        },
+      );
       hub.seatHost(gameId, host.id, 'Host', '⚓');
       const { pin } = await hub.invite(gameId, host.id);
       expect(() => hub.join(pin, 'Copycat', '⚓')).toThrow(
@@ -156,10 +215,10 @@ describe('GameHub', () => {
     it('lets players change avatars only in the lobby', async () => {
       const { a, b } = await seatedGame(false);
       const guest = listener(b.playerId);
-      hub.connect(a.gameId, guest.connection);
+      hub.connect(a.tableId, guest.connection);
       const [hostAvatar] = lobbyAvatars(guest.messages);
 
-      hub.handle(a.gameId, guest.connection, {
+      hub.handle(a.tableId, guest.connection, {
         type: 'patchSeat',
         avatar: hostAvatar as '☀',
         id: '1',
@@ -169,7 +228,7 @@ describe('GameHub', () => {
         message: 'That avatar is already taken',
       });
 
-      hub.handle(a.gameId, guest.connection, {
+      hub.handle(a.tableId, guest.connection, {
         type: 'patchSeat',
         avatar: '⛵',
         id: '2',
@@ -178,12 +237,12 @@ describe('GameHub', () => {
         hostAvatar,
         '⛵',
       ]);
-      expect(store.listSeats(a.gameId)[1].avatar).toBe('⛵');
+      expect(store.listSeats(a.tableId)[1].avatar).toBe('⛵');
 
       const owner = listener(a.playerId);
-      hub.connect(a.gameId, owner.connection);
-      hub.start(a.gameId, host.id);
-      hub.handle(a.gameId, guest.connection, {
+      hub.connect(a.tableId, owner.connection);
+      hub.start(a.tableId, host.id);
+      hub.handle(a.tableId, guest.connection, {
         type: 'patchSeat',
         avatar: '✈',
         id: '4',
@@ -204,10 +263,14 @@ describe('GameHub', () => {
     };
 
     it('creates games without a seat and seats the host once', () => {
-      const { gameId } = hub.createGame(host, {
-        mode: 'classic',
-        secretHoldings: false,
-      });
+      const { tableId: gameId } = hub.createTable(
+        host,
+        'acquire',
+        {
+          mode: 'classic',
+          secretHoldings: false,
+        },
+      );
       const watcher = listener(null);
       hub.connect(gameId, watcher.connection);
       expect(lastLobby(watcher.messages)?.lobby).toMatchObject({
@@ -234,12 +297,12 @@ describe('GameHub', () => {
     it('applies a name and avatar patch all or nothing', async () => {
       const { a, b } = await seatedGame(false);
       const guest = listener(b.playerId);
-      hub.connect(a.gameId, guest.connection);
+      hub.connect(a.tableId, guest.connection);
       const patch = (patch: {
         avatar?: '☀' | '⛵';
         name?: string;
       }) =>
-        hub.handle(a.gameId, guest.connection, {
+        hub.handle(a.tableId, guest.connection, {
           type: 'patchSeat',
           id: 'p',
           ...patch,
@@ -255,12 +318,12 @@ describe('GameHub', () => {
       expect(guest.messages.at(-1)).toMatchObject({
         type: 'error',
       });
-      expect(store.listSeats(a.gameId)[1].name).not.toBe(
+      expect(store.listSeats(a.tableId)[1].name).not.toBe(
         'Ziggy',
       );
 
       patch({ avatar: '⛵', name: 'Ziggy' });
-      expect(store.listSeats(a.gameId)[1]).toMatchObject({
+      expect(store.listSeats(a.tableId)[1]).toMatchObject({
         avatar: '⛵',
         name: 'Ziggy',
       });
@@ -269,10 +332,10 @@ describe('GameHub', () => {
     it('lets players rename themselves before the start', async () => {
       const { a, b } = await seatedGame(false);
       const guest = listener(b.playerId);
-      hub.connect(a.gameId, guest.connection);
+      hub.connect(a.tableId, guest.connection);
       expect(lastLobby(guest.messages)?.you).toBe(b.playerId);
       const rename = (id: string, name: string) =>
-        hub.handle(a.gameId, guest.connection, {
+        hub.handle(a.tableId, guest.connection, {
           type: 'patchSeat',
           id,
           name,
@@ -287,9 +350,9 @@ describe('GameHub', () => {
       expect(
         lastLobby(guest.messages)?.lobby.players[1].name,
       ).toBe('Ziggy');
-      expect(store.listSeats(a.gameId)[1].name).toBe('Ziggy');
+      expect(store.listSeats(a.tableId)[1].name).toBe('Ziggy');
 
-      hub.start(a.gameId, host.id);
+      hub.start(a.tableId, host.id);
       rename('3', 'Late');
       expect(guest.messages.at(-1)).toMatchObject({
         type: 'error',
@@ -301,10 +364,10 @@ describe('GameHub', () => {
       const { a, b, invite } = await seatedGame(false);
       const owner = listener(a.playerId);
       const guest = listener(b.playerId);
-      hub.connect(a.gameId, owner.connection);
-      hub.connect(a.gameId, guest.connection);
+      hub.connect(a.tableId, owner.connection);
+      hub.connect(a.tableId, guest.connection);
 
-      hub.handle(a.gameId, guest.connection, {
+      hub.handle(a.tableId, guest.connection, {
         type: 'leave',
         id: '1',
       });
@@ -319,11 +382,11 @@ describe('GameHub', () => {
           (p) => p.id,
         ),
       ).toEqual([a.playerId]);
-      expect(hub.authenticateSeat(a.gameId, b.seatToken)).toBe(
+      expect(hub.authenticateSeat(a.tableId, b.seatToken)).toBe(
         null,
       );
 
-      hub.handle(a.gameId, owner.connection, {
+      hub.handle(a.tableId, owner.connection, {
         type: 'leave',
         id: '2',
       });
@@ -332,15 +395,15 @@ describe('GameHub', () => {
         players: [],
       });
 
-      const back = hub.seatHost(a.gameId, host.id, 'Host');
+      const back = hub.seatHost(a.tableId, host.id, 'Host');
       const c = hub.join(invite.pin, 'Guest');
       expect(
-        store.listSeats(a.gameId).map((s) => s.player_id),
+        store.listSeats(a.tableId).map((s) => s.player_id),
       ).toEqual([back.playerId, c.playerId]);
-      hub.start(a.gameId, host.id);
+      hub.start(a.tableId, host.id);
       const late = listener(c.playerId);
-      hub.connect(a.gameId, late.connection);
-      hub.handle(a.gameId, late.connection, {
+      hub.connect(a.tableId, late.connection);
+      hub.handle(a.tableId, late.connection, {
         type: 'leave',
         id: '3',
       });
@@ -356,7 +419,13 @@ describe('GameHub', () => {
 
     beforeEach(() => {
       vi.useFakeTimers();
-      hub = new GameHub(store, 'test-secret', 'http://t', IDLE);
+      hub = new TableHub(
+        store,
+        [acquireModule],
+        'test-secret',
+        'http://t',
+        IDLE,
+      );
     });
     afterEach(() => {
       hub.dispose();
@@ -366,45 +435,50 @@ describe('GameHub', () => {
     it('deletes a game once its last client has been gone a while', async () => {
       const { a, b } = await seatedGame(false);
       const first = hub.connect(
-        a.gameId,
+        a.tableId,
         listener(a.playerId).connection,
       );
       const second = hub.connect(
-        a.gameId,
+        a.tableId,
         listener(b.playerId).connection,
       );
       first();
       vi.advanceTimersByTime(IDLE * 2);
-      expect(hub.exists(a.gameId)).toBe(true);
+      expect(hub.exists(a.tableId)).toBe(true);
 
       second();
       vi.advanceTimersByTime(IDLE - 1);
-      expect(hub.exists(a.gameId)).toBe(true);
+      expect(hub.exists(a.tableId)).toBe(true);
       vi.advanceTimersByTime(1);
-      expect(hub.exists(a.gameId)).toBe(false);
-      expect(store.listSeats(a.gameId)).toEqual([]);
+      expect(hub.exists(a.tableId)).toBe(false);
+      expect(store.listSeats(a.tableId)).toEqual([]);
       expect(
-        hub.authenticateSeat(a.gameId, a.seatToken),
+        hub.authenticateSeat(a.tableId, a.seatToken),
       ).toBeNull();
     });
 
     it('keeps a game when a client reconnects within the grace period', async () => {
       const { a } = await seatedGame(false);
-      hub.connect(a.gameId, listener(a.playerId).connection)();
+      hub.connect(a.tableId, listener(a.playerId).connection)();
       vi.advanceTimersByTime(IDLE - 1);
-      hub.connect(a.gameId, listener(a.playerId).connection);
+      hub.connect(a.tableId, listener(a.playerId).connection);
       vi.advanceTimersByTime(IDLE * 2);
-      expect(hub.exists(a.gameId)).toBe(true);
+      expect(hub.exists(a.tableId)).toBe(true);
     });
 
     it('cleans up games nobody opens, including ones stored before a restart', () => {
-      const { gameId } = hub.createGame(host, {
-        mode: 'classic',
-        secretHoldings: false,
-      });
+      const { tableId: gameId } = hub.createTable(
+        host,
+        'acquire',
+        {
+          mode: 'classic',
+          secretHoldings: false,
+        },
+      );
       hub.dispose();
-      const restarted = new GameHub(
+      const restarted = new TableHub(
         store,
+        [acquireModule],
         'test-secret',
         'http://t',
         IDLE,
@@ -422,9 +496,9 @@ describe('GameHub', () => {
       const { a, b } = await seatedGame(false);
       const owner = listener(a.playerId);
       const watcher = listener(null);
-      hub.connect(a.gameId, owner.connection);
-      hub.connect(a.gameId, watcher.connection);
-      hub.handle(a.gameId, owner.connection, {
+      hub.connect(a.tableId, owner.connection);
+      hub.connect(a.tableId, watcher.connection);
+      hub.handle(a.tableId, owner.connection, {
         type: 'chat',
         id: '1',
         text: 'Good luck!',
@@ -444,7 +518,7 @@ describe('GameHub', () => {
       };
       expect(watcher.messages.at(-1)).toEqual(said);
 
-      hub.handle(a.gameId, watcher.connection, {
+      hub.handle(a.tableId, watcher.connection, {
         type: 'chat',
         id: '2',
         text: 'heckle',
@@ -455,7 +529,7 @@ describe('GameHub', () => {
       });
 
       const guest = listener(b.playerId);
-      hub.connect(a.gameId, guest.connection);
+      hub.connect(a.tableId, guest.connection);
       expect(guest.messages).toContainEqual(said);
     });
 
@@ -463,9 +537,9 @@ describe('GameHub', () => {
       vi.useFakeTimers();
       const { a } = await seatedGame(false);
       const owner = listener(a.playerId);
-      hub.connect(a.gameId, owner.connection);
+      hub.connect(a.tableId, owner.connection);
       const say = (id: string) =>
-        hub.handle(a.gameId, owner.connection, {
+        hub.handle(a.tableId, owner.connection, {
           type: 'chat',
           id,
           text: 'spam',

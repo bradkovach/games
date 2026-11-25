@@ -1,11 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 
 import type {
+  GameSummary,
   HostStatus,
   InviteInfo,
   SeatGrant,
 } from '../../shared/protocol';
 
+import { routes } from '../../shared/routes';
 import { AuthService } from './auth';
 import { withAuth } from './auth-header';
 
@@ -17,30 +19,45 @@ export class Api {
 
   avatarsTaken(code: string): Promise<{ taken: string[] }> {
     return this.request(
-      `/api/join/avatars?code=${encodeURIComponent(code)}`,
+      `${routes.api.join.avatars()}?code=${encodeURIComponent(code)}`,
     );
   }
 
-  createGame(settings: {
-    mode: 'classic' | 'tycoon';
-    secretHoldings: boolean;
-  }): Promise<{ gameId: string }> {
-    return this.asHost('/api/games', {
+  /** Creates a table of `gameSlug` with that game's settings. */
+  createTable(
+    gameSlug: string,
+    settings: object,
+  ): Promise<{ gameSlug: string; tableId: string }> {
+    return this.asHost(routes.api.games.game({ gameSlug }), {
       body: JSON.stringify(settings),
       method: 'POST',
     });
   }
 
-  hostStatus(gameId: string): Promise<HostStatus> {
-    return this.request(`${game(gameId)}/host`);
+  game(gameSlug: string): Promise<GameSummary> {
+    return this.request(routes.api.games.game({ gameSlug }));
   }
 
-  invite(gameId: string): Promise<InviteInfo> {
+  games(): Promise<GameSummary[]> {
+    return this.request(routes.api.games());
+  }
+
+  hostStatus(
+    gameSlug: string,
+    tableId: string,
+  ): Promise<HostStatus> {
+    return this.request(
+      routes.api.games.game.table.host({ gameSlug, tableId }),
+    );
+  }
+
+  invite(
+    gameSlug: string,
+    tableId: string,
+  ): Promise<InviteInfo> {
     return this.asHost(
-      `/api/games/${encodeURIComponent(gameId)}/invites`,
-      {
-        method: 'POST',
-      },
+      routes.api.games.game.table.invites({ gameSlug, tableId }),
+      { method: 'POST' },
     );
   }
 
@@ -49,7 +66,7 @@ export class Api {
     name: string,
     avatar?: string,
   ): Promise<SeatGrant> {
-    return this.request('/api/join', {
+    return this.request(routes.api.join(), {
       body: JSON.stringify({ avatar, code, name }),
       method: 'POST',
     });
@@ -57,20 +74,28 @@ export class Api {
 
   /** Seats the signed-in host on this device. */
   seatHost(
-    gameId: string,
+    gameSlug: string,
+    tableId: string,
     name: string,
     avatar?: string,
   ): Promise<SeatGrant> {
-    return this.asHost(`${game(gameId)}/seat`, {
-      body: JSON.stringify({ avatar, name }),
-      method: 'POST',
-    });
+    return this.asHost(
+      routes.api.games.game.table.seat({ gameSlug, tableId }),
+      {
+        body: JSON.stringify({ avatar, name }),
+        method: 'POST',
+      },
+    );
   }
 
-  async startGame(gameId: string): Promise<void> {
-    await this.asHost(`${game(gameId)}/start`, {
-      method: 'POST',
-    });
+  async startGame(
+    gameSlug: string,
+    tableId: string,
+  ): Promise<void> {
+    await this.asHost(
+      routes.api.games.game.table.start({ gameSlug, tableId }),
+      { method: 'POST' },
+    );
   }
 
   /** Host-only call: signs in when the server says we aren't. */
@@ -111,6 +136,3 @@ export class Api {
     return body as T;
   }
 }
-
-const game = (id: string) =>
-  `/api/games/${encodeURIComponent(id)}`;

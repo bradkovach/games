@@ -3,7 +3,7 @@ import type {
   GameEvent,
   PlayerView,
   PublicView,
-} from 'engine';
+} from 'engine/acquire';
 
 import {
   computed,
@@ -13,12 +13,13 @@ import {
 } from '@angular/core';
 
 import type {
-  ChatMessage,
-  LobbyInfo,
-  ServerMessage,
-} from '../../shared/protocol';
+  AcquireLobby,
+  AcquireServerMessage as ServerMessage,
+} from '../../shared/acquire';
+import type { ChatMessage } from '../../shared/protocol';
 
 import { avatarEmoji } from '../../shared/avatars';
+import { routes } from '../../shared/routes';
 import { clearSeat, loadSeat } from './seats';
 
 const LOG_LIMIT = 300;
@@ -27,7 +28,7 @@ const CHAT_LIMIT = 100;
 /** One live connection to a game, exposed as signals. */
 @Injectable()
 export class GameClient implements OnDestroy {
-  readonly lobby = signal<LobbyInfo | null>(null);
+  readonly lobby = signal<AcquireLobby | null>(null);
   /** Player id → avatar glyph, ready to render as text. */
   readonly avatars = computed(() => {
     const map = new Map<string, string>();
@@ -54,8 +55,13 @@ export class GameClient implements OnDestroy {
       map.set(p.id, p.name);
     return map;
   });
-
   readonly pending = signal(false);
+
+  /** Whether the host has started the game. */
+  readonly started = computed(() => {
+    const status = this.lobby()?.status;
+    return status !== undefined && status !== 'in_lobby';
+  });
 
   readonly you = signal<null | string>(null);
 
@@ -63,14 +69,20 @@ export class GameClient implements OnDestroy {
   private readonly chatIds = new Set<string>();
   private closed = false;
   private counter = 0;
-  private gameId = '';
+  private gameSlug = '';
   private leaveId: null | string = null;
   private retry = 0;
   private socket?: WebSocket;
   private spectate = false;
+  private tableId = '';
 
-  connect(gameId: string, spectate = false): void {
-    this.gameId = gameId;
+  connect(
+    gameSlug: string,
+    tableId: string,
+    spectate = false,
+  ): void {
+    this.gameSlug = gameSlug;
+    this.tableId = tableId;
     this.spectate = spectate;
     this.open();
   }
@@ -132,7 +144,7 @@ export class GameClient implements OnDestroy {
     }
     if (message.type === 'ack' && message.id === this.leaveId) {
       // The server already treats this socket as a spectator.
-      clearSeat(this.gameId);
+      clearSeat(this.tableId);
       this.spectate = true;
       this.left.set(true);
     }
@@ -172,7 +184,7 @@ export class GameClient implements OnDestroy {
     const protocol =
       location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(
-      `${protocol}://${location.host}/ws/${encodeURIComponent(this.gameId)}`,
+      `${protocol}://${location.host}${routes.ws({ gameSlug: this.gameSlug, tableId: this.tableId })}`,
     );
     this.socket = socket;
     socket.onopen = () => {
@@ -181,7 +193,7 @@ export class GameClient implements OnDestroy {
       // Fresh snapshot and history arrive after hello.
       this.log.set([]);
       this.chat.set([]);
-      const seat = this.spectate ? null : loadSeat(this.gameId);
+      const seat = this.spectate ? null : loadSeat(this.tableId);
       socket.send(
         JSON.stringify({
           type: 'hello',

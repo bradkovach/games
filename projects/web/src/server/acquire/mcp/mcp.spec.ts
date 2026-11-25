@@ -1,31 +1,31 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { LegalMoves, PlayerView } from 'engine';
+import type { LegalMoves, PlayerView } from 'engine/acquire';
 import type { FastifyInstance } from 'fastify';
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { legalMoves } from 'engine';
+import { legalMoves } from 'engine/acquire';
 
+import type { AcquireServerMessage } from '../../../shared/acquire';
 import type {
   InviteInfo,
   SeatGrant,
-  ServerMessage,
-} from '../../shared/protocol';
-import type { GameHub } from '../hub';
+} from '../../../shared/protocol';
+import type { TableHub } from '../../tables/hub';
 import type { AgentSeat } from './agent-seat';
 
-import { buildApp } from '../app';
-import { type FakeOidc, startFakeOidc } from '../fake-oidc';
+import { buildApp } from '../../app';
+import { type FakeOidc, startFakeOidc } from '../../fake-oidc';
 import { createAgentServer } from './server';
 
 interface Structured {
   chat: { from: string; text: string }[];
-  gameId: string;
   moves: LegalMoves | null;
   playerId: string;
   seatToken?: string;
   status: string;
+  tableId: string;
   view: null | PlayerView;
 }
 
@@ -97,7 +97,9 @@ describe('MCP endpoint', () => {
   async function agent(): Promise<Client> {
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(
-      new StreamableHTTPClientTransport(new URL(`${base}/mcp`)),
+      new StreamableHTTPClientTransport(
+        new URL(`${base}/mcp/acquire`),
+      ),
     );
     clients.push(client);
     return client;
@@ -146,17 +148,26 @@ describe('MCP endpoint', () => {
           method: 'POST',
         })
       ).json();
-    const { gameId } = (await post('/api/games', {
-      secretHoldings: true,
-    })) as { gameId: string };
-    const grant = (await post(`/api/games/${gameId}/seat`, {
-      name: 'Host',
-    })) as SeatGrant;
+    const { tableId: gameId } = (await post(
+      '/api/games/acquire',
+      {
+        secretHoldings: true,
+      },
+    )) as { tableId: string };
+    const grant = (await post(
+      `/api/games/acquire/${gameId}/seat`,
+      {
+        name: 'Host',
+      },
+    )) as SeatGrant;
     const invite = (await (
-      await fetch(`${base}/api/games/${grant.gameId}/invites`, {
-        headers: await hostAuth(),
-        method: 'POST',
-      })
+      await fetch(
+        `${base}/api/games/acquire/${grant.tableId}/invites`,
+        {
+          headers: await hostAuth(),
+          method: 'POST',
+        },
+      )
     ).json()) as InviteInfo;
     return { grant, invite };
   }
@@ -206,12 +217,14 @@ describe('MCP endpoint', () => {
     expect(again.text).toMatch(/already holds a seat/);
 
     // The human host starts the game and plays over the WebSocket.
-    const socket = await app.injectWS(`/ws/${grant.gameId}`);
+    const socket = await app.injectWS(
+      `/ws/acquire/${grant.tableId}`,
+    );
     let hostView: null | PlayerView = null;
     socket.addEventListener('message', (event) => {
       const message = JSON.parse(
-        String((event as MessageEvent).data),
-      ) as ServerMessage;
+        String((event as unknown as MessageEvent).data),
+      ) as AcquireServerMessage;
       if (message.type === 'state')
         hostView = message.view as PlayerView;
     });
@@ -222,7 +235,7 @@ describe('MCP endpoint', () => {
       }),
     );
     const start = await fetch(
-      `${base}/api/games/${grant.gameId}/start`,
+      `${base}/api/games/acquire/${grant.tableId}/start`,
       { headers: await hostAuth(), method: 'POST' },
     );
     expect(start.status).toBe(200);
@@ -323,7 +336,7 @@ describe('MCP endpoint', () => {
 
     const resumed = await agent();
     const back = await call(resumed, 'resume_seat', {
-      gameId: grant.gameId,
+      gameId: grant.tableId,
       seatToken: joinedNorth.structured.seatToken,
     });
     expect(back.error).toBe(false);
@@ -334,7 +347,7 @@ describe('MCP endpoint', () => {
   }, 20_000);
 
   it('refuses requests without a session or from foreign hosts', async () => {
-    const orphan = await fetch(`${base}/mcp`, {
+    const orphan = await fetch(`${base}/mcp/acquire`, {
       body: JSON.stringify({
         id: 1,
         jsonrpc: '2.0',
@@ -347,7 +360,7 @@ describe('MCP endpoint', () => {
       method: 'POST',
     });
     expect(orphan.status).toBe(400);
-    const foreign = await fetch(`${base}/mcp`, {
+    const foreign = await fetch(`${base}/mcp/acquire`, {
       body: '{}',
       headers: {
         'content-type': 'application/json',
@@ -365,7 +378,7 @@ describe('join_game with an existing seat', () => {
       join: () => {
         throw new Error('Invite is invalid or expired');
       },
-    } as unknown as GameHub;
+    } as unknown as TableHub;
     const seat = {
       close: () => undefined,
       view: { phase: { kind: phase } },

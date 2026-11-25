@@ -20,8 +20,8 @@ async function post(base, url, body, headers = {}) {
 /**
  * Creates a game as the host and seats `guests` through an invite.
  * With `seatHost` the host also takes a seat, as "Join on this
- * device" does. Seat grants look like { gameId, playerId, seatToken }
- * and can be put in localStorage as `acquire.seat.<gameId>`; `host`
+ * device" does. Seat grants look like { gameSlug, playerId, seatToken, tableId }
+ * and can be put in localStorage as `acquire.seat.<tableId>`; `host`
  * is null when the host has no seat. `token` is the host's ID token (mint it with an `issuer` from
  * `startFakeOidc`, which the server must use as `OIDC_ISSUER`).
  */
@@ -34,23 +34,23 @@ export async function seedGame({
 }) {
   const token = await issuer.mint({ id: 'host1', name: 'Hana' });
   const auth = { authorization: `Bearer ${token}` };
-  const { gameId } = await post(
+  const { tableId } = await post(
     base,
-    '/api/games',
+    '/api/games/acquire',
     settings,
     auth,
   );
   const host = seatHost
     ? await post(
         base,
-        `/api/games/${gameId}/seat`,
+        `/api/games/acquire/${tableId}/seat`,
         { name: 'Hana' },
         auth,
       )
     : null;
   const invite = await post(
     base,
-    `/api/games/${gameId}/invites`,
+    `/api/games/acquire/${tableId}/invites`,
     {},
     auth,
   );
@@ -60,13 +60,13 @@ export async function seedGame({
       await post(base, '/api/join', { code: invite.pin, name }),
     );
   }
-  return { gameId, guests: seats, host, invite, token };
+  return { guests: seats, host, invite, tableId, token };
 }
 
 /** Opens a seated WebSocket; `onState` gets every state message. */
 export function connect(base, grant, onState = () => {}) {
   const ws = new WebSocket(
-    `${base.replace(/^http/, 'ws')}/ws/${grant.gameId}`,
+    `${base.replace(/^http/, 'ws')}/ws/${grant.gameSlug}/${grant.tableId}`,
   );
   let n = 0;
   const send = (message) =>
@@ -90,10 +90,10 @@ export function connect(base, grant, onState = () => {}) {
 }
 
 /** Starts a game as its host; pass what `seedGame` returned. */
-export async function startGame(base, { gameId, token }) {
+export async function startGame(base, { tableId, token }) {
   await post(
     base,
-    `/api/games/${gameId}/start`,
+    `/api/games/acquire/${tableId}/start`,
     {},
     {
       authorization: `Bearer ${token}`,

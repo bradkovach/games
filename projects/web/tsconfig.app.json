@@ -5,7 +5,7 @@
   "compilerOptions": {
     "types": ["node"],
     "paths": {
-      "engine": ["../engine/src/public-api.ts"]
+      "engine/acquire": ["../engine/acquire/src/public-api.ts"]
     }
   },
   "include": ["src/**/*.ts"],

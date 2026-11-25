@@ -12,7 +12,7 @@ import {
   type ChainId,
   MAX_PURCHASE,
   type PlayerView,
-} from 'engine';
+} from 'engine/acquire';
 
 import { GameClient } from '../../../services/game-client';
 import { StepperComponent } from '../../stepper/stepper';

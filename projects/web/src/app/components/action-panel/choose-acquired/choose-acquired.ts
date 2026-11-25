@@ -4,7 +4,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { CHAIN_NAMES, type ChainId } from 'engine';
+import { CHAIN_NAMES, type ChainId } from 'engine/acquire';
 
 import { GameClient } from '../../../services/game-client';
 

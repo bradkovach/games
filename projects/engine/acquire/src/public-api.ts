@@ -1,5 +1,5 @@
 /*
- * Public API Surface of engine
+ * Public API Surface of engine/acquire
  */
 
 export * from './lib/constants';

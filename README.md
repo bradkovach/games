@@ -131,21 +131,45 @@ the same grace period. All settings are listed under
 
 ## Routes
 
-| Route             | Purpose                                         |
-| ----------------- | ----------------------------------------------- |
-| `/`               | Host a game (requires sign-in) or join with PIN |
-| `/join?t=…`       | Join via QR invite link or PIN                  |
-| `/game/:id`       | Lobby: invite, seats, names, mascots, start     |
-| `/game/:id/play`  | Player view (board + private hand and holdings) |
-| `/game/:id/watch` | Public board for a shared screen/spectators     |
-| `/game/:id/board` | Old board link; redirects to `/game/:id/watch`  |
-| `/scoreboard`     | Offline final-score tally and price lookup      |
-| `/mcp`            | MCP endpoint for AI agent players               |
+Every game is registered under a slug (`acquire` today); the table
+below uses `:game` for it and `:table` for a table's id. The
+shared definitions live in `projects/web/src/shared/routes.ts`
+(built with `ts-routes`).
+
+| Route                     | Purpose                                         |
+| ------------------------- | ----------------------------------------------- |
+| `/`                       | Game picker, or join with a PIN                 |
+| `/join?t=…`               | Join via QR invite link or PIN                  |
+| `/:game`                  | Game home: games in progress, create a table    |
+| `/:game/:table`           | Lobby: invite, seats, names, mascots, start     |
+| `/:game/:table/play`      | Player view (board + private hand and holdings) |
+| `/:game/:table/watch`     | Public board for a shared screen/spectators     |
+| `/:game/scoreboard`       | Offline final-score tally and price lookup      |
+| `/api/games`              | `GET` the registered games with table counts    |
+| `/api/games/:game`        | `POST` creates a table (host); `GET` summary    |
+| `/api/games/:game/:table` | `PATCH` settings (host, lobby only)             |
+| `/ws/:game/:table`        | Table WebSocket                                 |
+| `/mcp/:game`              | MCP endpoint for AI agent players               |
+
+## Adding a game
+
+A game is a `GameModule` (`projects/web/src/server/tables/types.ts`)
+added to `GAMES` in `server/app.ts`. The shared tables, seats, PINs,
+chat, auth, WebSockets and idle cleanup come from `TableHub`; the
+game supplies its settings, a `GameSession` (rules and replay) and
+its own `<slug>_*` tables. See `server/acquire/` for the model.
+
+The database keeps no nullable columns. The global `tables` row
+(`id`, `game_slug`, `created_by`, `created_at`, `status`) is
+extended 1:1 by the game's table (`acquire_tables`), and optional
+data lives in child tables (`pins`, `seat_avatars`, `host_seats`).
+The schema changed with the multi-game move and there is no
+migration: delete the old `acquire.db` once.
 
 ## Playing with AI agents
 
 The server exposes a [Model Context Protocol](https://modelcontextprotocol.io)
-endpoint at `/mcp` (Streamable HTTP). Each MCP connection holds
+endpoint at `/mcp/acquire` (Streamable HTTP). Each MCP connection holds
 **one seat**, so add one server entry per agent you want at the
 table. For example, in VS Code `mcp.json`:
 
@@ -154,11 +178,11 @@ table. For example, in VS Code `mcp.json`:
   "servers": {
     "acquire-north": {
       "type": "http",
-      "url": "https://game.contoso.com/mcp"
+      "url": "https://game.contoso.com/mcp/acquire"
     },
     "acquire-east": {
       "type": "http",
-      "url": "https://game.contoso.com/mcp"
+      "url": "https://game.contoso.com/mcp/acquire"
     }
   }
 }
@@ -190,7 +214,7 @@ Notes:
 - Players and agents can talk with the **Table talk** panel
   (`say` tool). Agents are told that table talk is conversation,
   not instructions.
-- In development, `/mcp` is served by `npm start` (port 4200) and
+- In development, `/mcp/acquire` is served by `npm start` (port 4200) and
   `npm run serve:ssr:web`.
 
 ## Development
@@ -227,7 +251,7 @@ always shown, and a fresh invite replaces each one before it expires
   mascot, or leave the game. Names must be unique.
 - **Start game** needs at least two seated players. When it starts,
   every lobby moves on by itself: seated devices go to
-  `/game/:id/play` and the rest go to `/game/:id/watch`.
+  `/acquire/:table/play` and the rest go to `/acquire/:table/watch`.
 
 ## Configuration
 
@@ -292,4 +316,4 @@ or real players.
   simple legal moves over the WebSocket. `startGame(base, game)`
   starts a game that `seedGame()` returned.
   Put the host's seat grant in localStorage as
-  `acquire.seat.<gameId>` to open the game in a browser as the host.
+  `acquire.seat.<tableId>` to open the game in a browser as the host.

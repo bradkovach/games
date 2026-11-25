@@ -12,7 +12,7 @@ import {
   ROWS,
   tileId,
   type TileId,
-} from 'engine';
+} from 'engine/acquire';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

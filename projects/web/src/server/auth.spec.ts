@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 
-import type { SeatRow } from './db';
+import type { SeatRow } from './tables/store';
 
 import {
   authenticate,
@@ -8,7 +8,7 @@ import {
   type Strategy,
 } from './auth';
 
-const seat = { game_id: 'g1', player_id: 'p1' } as SeatRow;
+const seat = { player_id: 'p1', table_id: 'g1' } as SeatRow;
 
 const services: AuthServices = {
   gameForInvite: (code) => (code === 'good-pin' ? 'g1' : null),
@@ -24,7 +24,7 @@ function build(...strategies: Strategy[]) {
   const app = Fastify();
   app.decorateRequest('auth', null);
   app.post(
-    '/games/:id',
+    '/games/:tableId',
     { preHandler: authenticate(services, ...strategies) },
     async (request) => ({ kind: request.auth?.kind }),
   );

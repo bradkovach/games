@@ -14,7 +14,7 @@ import {
   type GameResults,
   type PlayerSummary,
   rankPlayers,
-} from 'engine';
+} from 'engine/acquire';
 
 import {
   type Medal,

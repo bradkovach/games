@@ -8,16 +8,18 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { randomUUID } from 'node:crypto';
 
-import type { GameHub } from '../hub';
+import type { TableHub } from '../../tables/hub';
 
 import { type AgentSession, createAgentServer } from './server';
 
 export interface McpOptions {
   /** Host names the endpoint answers for (DNS-rebinding guard). */
   allowedHosts: string[];
-  hub: () => GameHub;
+  hub: () => TableHub;
   idleMs?: number;
   maxSessions?: number;
+  /** Where the endpoint is mounted, e.g. `/mcp/acquire`. */
+  path: string;
 }
 
 interface Entry {
@@ -29,7 +31,7 @@ interface Entry {
 const IDLE_MS = 2 * 60 * 60 * 1000;
 const MAX_SESSIONS = 64;
 
-/** Mounts the hosted MCP endpoint (Streamable HTTP) at `/mcp`. */
+/** Mounts the hosted MCP endpoint (Streamable HTTP) at `options.path`. */
 export function registerMcp(
   app: FastifyInstance,
   options: McpOptions,
@@ -125,9 +127,9 @@ export function registerMcp(
     );
   };
 
-  app.post('/mcp', handler);
-  app.get('/mcp', handler);
-  app.delete('/mcp', handler);
+  app.post(options.path, handler);
+  app.get(options.path, handler);
+  app.delete(options.path, handler);
 }
 
 function originAllowed(

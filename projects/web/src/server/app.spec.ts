@@ -56,7 +56,7 @@ describe('HTTP API', () => {
     const create = await app.inject({
       body: { mode: 'classic' },
       method: 'POST',
-      url: '/api/games',
+      url: '/api/games/acquire',
     });
     expect(create.statusCode).toBe(401);
     expect(create.headers['www-authenticate']).toEqual([
@@ -84,7 +84,7 @@ describe('HTTP API', () => {
         body: { mode: 'classic' },
         headers: { authorization: `Bearer ${token}` },
         method: 'POST',
-        url: '/api/games',
+        url: '/api/games/acquire',
       });
       expect(response.statusCode).toBe(401);
     }
@@ -95,7 +95,7 @@ describe('HTTP API', () => {
       body: { mode: 'classic' },
       headers: await bearer('owner'),
       method: 'POST',
-      url: '/api/games',
+      url: '/api/games/acquire',
     });
     expect(response.statusCode).toBe(200);
     expect(response.headers['set-cookie']).toBeUndefined();
@@ -125,19 +125,19 @@ describe('HTTP API', () => {
   it('lets only the host seat themselves and start', async () => {
     await app.ready();
     const as = (id: string) => bearer(id);
-    const { gameId } = (
+    const { tableId: gameId } = (
       await app.inject({
         body: { mode: 'classic' },
         headers: await as('owner'),
         method: 'POST',
-        url: '/api/games',
+        url: '/api/games/acquire',
       })
-    ).json() as { gameId: string };
+    ).json() as { tableId: string };
 
     const status = async (who?: string) =>
       app.inject({
         headers: who ? await as(who) : {},
-        url: `/api/games/${gameId}/host`,
+        url: `/api/games/acquire/${gameId}/host`,
       });
     expect((await status('owner')).json()).toEqual({
       isHost: true,
@@ -149,19 +149,19 @@ describe('HTTP API', () => {
         body: { name: 'Owner' },
         headers: await as(who),
         method: 'POST',
-        url: `/api/games/${gameId}/seat`,
+        url: `/api/games/acquire/${gameId}/seat`,
       });
     expect((await seat('intruder')).statusCode).toBe(403);
     const grant = await seat('owner');
     expect(grant.statusCode).toBe(200);
-    expect(grant.json()).toMatchObject({ gameId });
+    expect(grant.json()).toMatchObject({ tableId: gameId });
     expect((await seat('owner')).statusCode).toBe(409);
 
     const start = async (who: string) =>
       app.inject({
         headers: await as(who),
         method: 'POST',
-        url: `/api/games/${gameId}/start`,
+        url: `/api/games/acquire/${gameId}/start`,
       });
     expect((await start('intruder')).statusCode).toBe(403);
     const alone = await start('owner');
@@ -170,7 +170,7 @@ describe('HTTP API', () => {
 
   it('closes sockets for unknown games', async () => {
     await app.ready();
-    const socket = await app.injectWS('/ws/missing');
+    const socket = await app.injectWS('/ws/acquire/missing');
     const code = await new Promise<number>((resolve) =>
       socket.addEventListener('close', (e) => resolve(e.code)),
     );

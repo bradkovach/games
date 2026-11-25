@@ -1,4 +1,4 @@
-import type { TileId, TileStatus } from 'engine';
+import type { TileId, TileStatus } from 'engine/acquire';
 
 import {
   ChangeDetectionStrategy,

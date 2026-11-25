@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { pages } from '../../shared/routes';
 import { BoardComponent } from '../components/board/board';
 import { ChatPanelComponent } from '../components/chat-panel/chat-panel';
 import { InfoTableComponent } from '../components/info-table/info-table';
@@ -99,7 +100,7 @@ import { GameClient } from '../services/game-client';
       <section class="panel page">
         <h2>Waiting for the game to start</h2>
         <p>{{ lobby.players.length }} player(s) seated.</p>
-        <a [routerLink]="['/game', id()]">Back to the lobby</a>
+        <a [routerLink]="lobbyUrl()">Back to the lobby</a>
       </section>
     } @else if (client.error(); as error) {
       <p class="error page">{{ error }}</p>
@@ -109,7 +110,8 @@ import { GameClient } from '../services/game-client';
   `,
 })
 export class SpectatorPage implements OnInit {
-  readonly id = input.required<string>();
+  readonly gameSlug = input.required<string>();
+  readonly tableId = input.required<string>();
   protected readonly client = inject(GameClient);
   protected readonly activePlayer = computed(() => {
     const phase = this.client.view()?.phase;
@@ -125,8 +127,15 @@ export class SpectatorPage implements OnInit {
       .filter((e) => e.type === 'tilePlaced');
     return placed.at(-1)?.tile ?? null;
   });
+  protected readonly lobbyUrl = computed(() =>
+    pages.game.table({
+      gameSlug: this.gameSlug(),
+      tableId: this.tableId(),
+    }),
+  );
+
   ngOnInit(): void {
-    this.client.connect(this.id(), true);
+    this.client.connect(this.gameSlug(), this.tableId(), true);
   }
 
   protected readonly nameOf = (id: string) =>

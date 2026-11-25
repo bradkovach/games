@@ -13,7 +13,7 @@ import {
   mergedSize,
   type PlayerView,
   sharePrice,
-} from 'engine';
+} from 'engine/acquire';
 
 import { GameClient } from '../../../services/game-client';
 import { StepperComponent } from '../../stepper/stepper';

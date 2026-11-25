@@ -9,13 +9,13 @@ import { z } from 'zod';
 
 import type { Me } from '../shared/protocol';
 import type { ServerConfig } from './config';
-import type { SeatRow } from './db';
+import type { SeatRow } from './tables/store';
 
-import { HttpError } from './hub';
+import { HttpError } from './tables/hub';
 
 /** What a successful strategy proves about the caller. */
 export type AuthResult =
-  | { code: string; gameId: string; kind: 'pin' }
+  | { code: string; kind: 'pin'; tableId: string }
   | { kind: 'anonymous' }
   | { kind: 'host'; user: Me }
   | { kind: 'token'; seat: SeatRow };
@@ -24,7 +24,7 @@ export type AuthResult =
 export interface AuthServices {
   /** The game an invite PIN or link points to, if valid. */
   gameForInvite(code: string): null | string;
-  seatForToken(gameId: string, token: string): null | SeatRow;
+  seatForToken(tableId: string, token: string): null | SeatRow;
   verifyHost(token: string): Promise<Me>;
 }
 
@@ -197,9 +197,9 @@ async function attempt(
         ...(request.body as undefined | { code?: unknown }),
       };
       if (typeof code !== 'string' || !code) return 'absent';
-      const gameId = services.gameForInvite(code);
-      return gameId
-        ? { code, gameId, kind: 'pin' }
+      const tableId = services.gameForInvite(code);
+      return tableId
+        ? { code, kind: 'pin', tableId }
         : { error: 'Invalid or expired invite' };
     }
     case 'token': {
@@ -207,9 +207,13 @@ async function attempt(
       const token =
         (typeof raw === 'string' ? raw : undefined) ??
         /^Seat\s+(\S+)$/i.exec(header)?.[1];
-      const { id } = (request.params ?? {}) as { id?: string };
+      const { tableId } = (request.params ?? {}) as {
+        tableId?: string;
+      };
       if (!token) return 'absent';
-      const seat = id ? services.seatForToken(id, token) : null;
+      const seat = tableId
+        ? services.seatForToken(tableId, token)
+        : null;
       return seat
         ? { kind: 'token', seat }
         : { error: 'Invalid seat' };

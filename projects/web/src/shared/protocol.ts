@@ -1,9 +1,3 @@
-import {
-  type GameEvent,
-  GameSettingsSchema,
-  type PlayerView,
-  type PublicView,
-} from 'engine';
 import { z } from 'zod';
 
 import { isAvatar } from './avatars';
@@ -56,28 +50,38 @@ export interface ChatMessage {
 
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
-export interface LobbyInfo {
+/** A table's lobby; `S` is the game's own settings. */
+export interface LobbyInfo<S = unknown> {
+  gameSlug: string;
   /** Null while the host has no seat. */
   hostPlayerId: null | string;
   id: string;
   players: { avatar: string; id: string; name: string }[];
-  settings: z.infer<typeof GameSettingsSchema>;
-  started: boolean;
+  settings: S;
+  status: TableStatus;
 }
 
-export type ServerMessage =
+/** `E` and `V` are the game's event and view types. */
+export type ServerMessage<
+  E = unknown,
+  V = unknown,
+  S = unknown,
+> =
   | {
       /** Redacted for the recipient. */
-      events: GameEvent[];
+      events: E[];
       seq: number;
       type: 'state';
-      view: PlayerView | PublicView;
+      view: V;
       you: null | string;
     }
   | { id: string; message: string; type: 'error' }
   | { id: string; type: 'ack' }
-  | { lobby: LobbyInfo; type: 'lobby'; you: null | string }
+  | { lobby: LobbyInfo<S>; type: 'lobby'; you: null | string }
   | { messages: ChatMessage[]; type: 'chat' };
+
+/** Where a table is in its life; owned by the table hub. */
+export type TableStatus = 'finished' | 'in_game' | 'in_lobby';
 
 export const JoinRequestSchema = z.object({
   avatar: AvatarSchema.optional(),
@@ -98,10 +102,12 @@ export const AvatarsQuerySchema = z.object({
   code: z.string().min(1).max(512),
 });
 
-export const CreateGameSchema = z.object({
-  mode: z.enum(['classic', 'tycoon']).default('classic'),
-  secretHoldings: z.boolean().default(false),
-});
+export interface GameSummary {
+  inGame: number;
+  inLobby: number;
+  slug: string;
+  title: string;
+}
 
 export interface InviteInfo {
   expiresAt: number;
@@ -117,7 +123,8 @@ export interface Me {
 }
 
 export interface SeatGrant {
-  gameId: string;
+  gameSlug: string;
   playerId: string;
   seatToken: string;
+  tableId: string;
 }

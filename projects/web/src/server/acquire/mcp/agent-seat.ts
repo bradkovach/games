@@ -1,12 +1,14 @@
-import type { GameEvent, PlayerView } from 'engine';
+import type { GameEvent, PlayerView } from 'engine/acquire';
 
+import type {
+  AcquireLobby,
+  AcquireServerMessage,
+} from '../../../shared/acquire';
 import type {
   ActionMessage,
   ChatMessage,
-  LobbyInfo,
-  ServerMessage,
-} from '../../shared/protocol';
-import type { Connection, GameHub } from '../hub';
+} from '../../../shared/protocol';
+import type { Connection, TableHub } from '../../tables/hub';
 
 type Action = ActionMessage extends infer T
   ? T extends unknown
@@ -20,7 +22,7 @@ type Outcome = { error: string; ok: false } | { ok: true };
  * socket, so it only ever receives that player's redacted view.
  */
 export class AgentSeat implements Connection {
-  lobby: LobbyInfo | null = null;
+  lobby: AcquireLobby | null = null;
   view: null | PlayerView = null;
   private closed = false;
   private counter = 0;
@@ -31,7 +33,7 @@ export class AgentSeat implements Connection {
   private readonly waiters = new Set<() => void>();
 
   constructor(
-    private readonly hub: GameHub,
+    private readonly hub: TableHub,
     readonly gameId: string,
     readonly playerId: string,
   ) {
@@ -67,7 +69,7 @@ export class AgentSeat implements Connection {
     );
   }
 
-  send(message: ServerMessage): void {
+  send(message: AcquireServerMessage): void {
     switch (message.type) {
       case 'ack':
         this.outcomes.set(message.id, { ok: true });

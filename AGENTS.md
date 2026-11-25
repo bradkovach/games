@@ -5,11 +5,13 @@ Angular 22 workspace for a digital Acquire board game. See
 
 ## Layout
 
-- `projects/engine`: event-sourced game engine (Zod commands, pure
+- `projects/engine/acquire` (`engine/acquire`): event-sourced game engine (Zod commands, pure
   reducer, per-player redacted views).
 - `projects/web`: Angular SSR app served by Fastify, with game
   WebSockets, Dex OIDC sign-in, SQLite storage and an MCP server at
-  `/mcp` for AI players.
+  `/mcp/<slug>` for AI players. Games register as `GameModule`s
+  (`server/tables`, `server/acquire`); URLs are in
+  `src/shared/routes.ts`. The DB has no nullable columns.
 - `tools`: scripts for testing the running app (see below).
 
 ## Commands
