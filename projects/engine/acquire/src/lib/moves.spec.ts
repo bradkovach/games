@@ -42,7 +42,7 @@ function makeState(
     cash: { ...state.cash, a: options.cash ?? 6000 },
     endDeclared: options.endDeclared ?? false,
     hands: { a: options.hand ?? [], b: ['12I'] },
-    phase: options.phase ?? { kind: 'placeTile', playerId: 'a' },
+    phase: options.phase ?? { playerId: 'a', kind: 'placeTile' },
     stock: {
       ...state.stock,
       a: { ...state.stock['a'], ...options.stock },
@@ -112,7 +112,7 @@ describe('legalMoves', () => {
         ...line('american', 'E', 1, 2),
       },
       cash: 900,
-      phase: { kind: 'buyStock', playerId: 'a' },
+      phase: { playerId: 'a', kind: 'buyStock' },
     });
     expect(movesFor(state).buy).toEqual({
       anyActive: true,
@@ -130,7 +130,7 @@ describe('legalMoves', () => {
     const state = makeState({
       board: line('imperial', 'C', 1, 2),
       cash: 100,
-      phase: { kind: 'buyStock', playerId: 'a' },
+      phase: { playerId: 'a', kind: 'buyStock' },
     });
     expect(movesFor(state).buy).toEqual({
       anyActive: true,
@@ -149,10 +149,10 @@ describe('legalMoves', () => {
         '4A': null,
       },
       phase: {
+        playerId: 'a',
         acquired: 'tower',
         kind: 'disposeStock',
         mergemaker: 'a',
-        playerId: 'a',
         queue: [],
         remaining: [],
         survivor: 'sackson',
@@ -179,8 +179,8 @@ describe('legalMoves', () => {
         makeState({
           board,
           phase: {
-            kind: 'foundChain',
             playerId: 'a',
+            kind: 'foundChain',
             tile: '5E',
           },
         }),
@@ -197,9 +197,9 @@ describe('legalMoves', () => {
         makeState({
           board,
           phase: {
+            playerId: 'a',
             candidates: ['tower', 'sackson'],
             kind: 'chooseSurvivor',
-            playerId: 'a',
             tile: '1B',
           },
         }),
@@ -210,7 +210,7 @@ describe('legalMoves', () => {
   it('allows declaring the end once a chain is safe', () => {
     const state = makeState({
       board: line('tower', 'A', 1, 11),
-      phase: { kind: 'buyStock', playerId: 'a' },
+      phase: { playerId: 'a', kind: 'buyStock' },
     });
     expect(movesFor(state).declareEnd).toBe(true);
     expect(

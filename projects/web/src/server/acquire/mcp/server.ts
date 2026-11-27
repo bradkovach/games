@@ -41,14 +41,14 @@ const StatusSchema = z.enum([
 type Status = z.infer<typeof StatusSchema>;
 
 const OutputSchema = {
+  gameId: z.string(),
+  playerId: z.string(),
   chat: z.array(
     z.object({ from: z.string(), text: z.string() }),
   ),
-  gameId: z.string(),
   log: z.array(z.string()),
   moves: z.record(z.string(), z.unknown()).nullable(),
   phase: z.string(),
-  playerId: z.string(),
   seatToken: z.string().optional(),
   status: StatusSchema,
   view: z.record(z.string(), z.unknown()).nullable(),
@@ -115,23 +115,23 @@ export function createAgentServer(
     const moves = view ? legalMoves(view) : null;
     const nameMap = names(lobby);
     const text = renderSnapshot({
+      playerId: seat.playerId,
       chat: news.chat,
       events: news.events,
       lobby,
       moves,
-      playerId: seat.playerId,
       view,
     });
     const structured = {
+      gameId: seat.gameId,
+      playerId: seat.playerId,
       chat: news.chat.map((m) => ({
         from: nameMap.get(m.playerId) ?? 'Someone',
         text: m.text,
       })),
-      gameId: seat.gameId,
       log: logLines(news.events, nameMap),
       moves: moves as null | Record<string, unknown>,
       phase: view?.phase.kind ?? 'notStarted',
-      playerId: seat.playerId,
       seatToken: extra.seatToken,
       status: shown,
       view: view as null | Record<string, unknown>,
@@ -205,9 +205,9 @@ export function createAgentServer(
     'rules',
     'acquire://rules',
     {
-      description: 'A concise summary of the rules of Acquire',
-      mimeType: 'text/markdown',
       title: 'Acquire rules',
+      mimeType: 'text/markdown',
+      description: 'A concise summary of the rules of Acquire',
     },
     (uri) => ({
       contents: [
@@ -223,16 +223,16 @@ export function createAgentServer(
   server.registerPrompt(
     'play_acquire',
     {
+      title: 'Play Acquire',
       argsSchema: {
+        name: z.string().describe('Your name at the table'),
         invite: z
           .string()
           .describe('Invite link or PIN from the host'),
-        name: z.string().describe('Your name at the table'),
       },
       description: 'Join a game and play it to the end',
-      title: 'Play Acquire',
     },
-    ({ invite, name }) => ({
+    ({ name, invite }) => ({
       messages: [
         {
           content: {
@@ -248,9 +248,11 @@ export function createAgentServer(
   server.registerTool(
     'join_game',
     {
+      title: 'Join a game',
       description:
         'Take a seat in a game that has not started yet, using the invite link (https://…/join?t=…) or the 9-digit PIN shown by the host. Returns a seatToken for resume_seat. One seat per MCP connection.',
       inputSchema: {
+        name: z.string().trim().min(1).max(40),
         avatar: z
           .string()
           .optional()
@@ -258,20 +260,18 @@ export function createAgentServer(
             `Mascot, by name or symbol: ${AVATARS.map((a) => a.name).join(', ')}`,
           ),
         invite: z.string().min(1).max(1024),
-        name: z.string().trim().min(1).max(40),
       },
       outputSchema: OutputSchema,
-      title: 'Join a game',
     },
     guarded(
       ({
+        name,
         avatar,
         invite,
-        name,
       }: {
+        name: string;
         avatar?: string;
         invite: string;
-        name: string;
       }) => {
         if (
           session.seat &&
@@ -321,6 +321,7 @@ export function createAgentServer(
   server.registerTool(
     'resume_seat',
     {
+      title: 'Resume a seat',
       description:
         'Reclaim a seat you joined earlier (for example after the MCP connection was restarted).',
       inputSchema: {
@@ -328,7 +329,6 @@ export function createAgentServer(
         seatToken: z.string().min(1).max(128),
       },
       outputSchema: OutputSchema,
-      title: 'Resume a seat',
     },
     guarded(
       ({
@@ -355,11 +355,11 @@ export function createAgentServer(
   server.registerTool(
     'get_state',
     {
+      title: 'Look at the table',
       annotations: { readOnlyHint: true },
       description:
         'Show the board, your hand, cash and stock, chains, players, your legal moves, and anything new in the log or table talk.',
       outputSchema: OutputSchema,
-      title: 'Look at the table',
     },
     (extra) =>
       guarded(() => report(needSeat()))(undefined, extra),
@@ -368,6 +368,7 @@ export function createAgentServer(
   server.registerTool(
     'wait_for_turn',
     {
+      title: 'Wait for your turn',
       annotations: { readOnlyHint: true },
       description: `Wait until you must act (status your_turn), the game starts (game_started) or ends (game_over), or another player says something (table_talk: reply with say if you like, then wait again). Returns status "waiting" after the timeout; just call it again. Also returns what other players did meanwhile.`,
       inputSchema: {
@@ -379,7 +380,6 @@ export function createAgentServer(
           .default(WAIT_DEFAULT_SECONDS),
       },
       outputSchema: OutputSchema,
-      title: 'Wait for your turn',
     },
     guarded(
       async (
@@ -425,10 +425,10 @@ export function createAgentServer(
     server.registerTool(
       name,
       {
+        title,
         description,
         inputSchema,
         outputSchema: OutputSchema,
-        title,
       },
       guarded((args: z.infer<z.ZodObject<S>>) =>
         command(toCommand(args)),
@@ -509,6 +509,7 @@ export function createAgentServer(
   server.registerTool(
     'declare_game_end',
     {
+      title: 'Declare the game over',
       description:
         'Declare that the game ends after this turn (only when a chain has 41+ tiles or all chains are safe). If you have already placed your tile, this also buys the given shares (or none) and ends your turn, so no further call is needed.',
       inputSchema: {
@@ -521,7 +522,6 @@ export function createAgentServer(
           .default({}),
       },
       outputSchema: OutputSchema,
-      title: 'Declare the game over',
     },
     guarded(
       ({
@@ -551,12 +551,12 @@ export function createAgentServer(
   server.registerTool(
     'say',
     {
+      title: 'Table talk',
       description:
         'Say something short to everyone at the table (table talk). Keep it friendly; never reveal your hand or seat token.',
       inputSchema: {
         text: z.string().trim().min(1).max(CHAT_MAX),
       },
-      title: 'Table talk',
     },
     guarded(({ text }: { text: string }) => {
       const seat = needSeat();

@@ -6,7 +6,7 @@ describe('ChatPanelComponent', () => {
   async function render(canSend: boolean) {
     const fixture = TestBed.createComponent(ChatPanelComponent);
     fixture.componentRef.setInput('messages', [
-      { at: 1, playerId: 'a', text: 'Nice merger' },
+      { playerId: 'a', at: 1, text: 'Nice merger' },
     ]);
     fixture.componentRef.setInput(
       'names',

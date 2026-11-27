@@ -20,12 +20,12 @@ import { type FakeOidc, startFakeOidc } from '../../fake-oidc';
 import { createAgentServer } from './server';
 
 interface Structured {
+  playerId: string;
+  tableId: string;
   chat: { from: string; text: string }[];
   moves: LegalMoves | null;
-  playerId: string;
   seatToken?: string;
   status: string;
-  tableId: string;
   view: null | PlayerView;
 }
 
@@ -123,8 +123,8 @@ describe('MCP endpoint', () => {
     text: string;
   }> {
     const result = (await client.callTool({
-      arguments: args as Record<string, unknown>,
       name,
+      arguments: args as Record<string, unknown>,
     })) as CallToolResult;
     const text = result.content
       .map((c) => (c.type === 'text' ? c.text : ''))
@@ -199,27 +199,27 @@ describe('MCP endpoint', () => {
     );
 
     const joinedNorth = await call(north, 'join_game', {
+      name: 'North',
       avatar: 'Sailboat',
       invite: invite.url,
-      name: 'North',
     });
     expect(joinedNorth.error).toBe(false);
     expect(joinedNorth.structured.status).toBe('lobby');
     const taken = await call(east, 'join_game', {
+      name: 'East',
       avatar: '⛵',
       invite: invite.pin,
-      name: 'East',
     });
     expect(taken.error).toBe(true);
     expect(taken.text).toMatch(/already taken\. Still free: /);
     const joinedEast = await call(east, 'join_game', {
-      invite: invite.pin,
       name: 'East',
+      invite: invite.pin,
     });
     expect(joinedEast.error).toBe(false);
     const again = await call(east, 'join_game', {
-      invite: invite.pin,
       name: 'East again',
+      invite: invite.pin,
     });
     expect(again.error).toBe(true);
     expect(again.text).toMatch(/already holds a seat/);
@@ -286,8 +286,8 @@ describe('MCP endpoint', () => {
         socket.send(
           JSON.stringify({
             type: 'command',
-            command: { type: TOOL_COMMANDS[tool], ...args },
             id: `h${++hostCounter}`,
+            command: { type: TOOL_COMMANDS[tool], ...args },
           }),
         );
         await vi.waitFor(() =>
@@ -365,8 +365,8 @@ describe('MCP endpoint', () => {
         method: 'tools/list',
       }),
       headers: {
-        accept: 'application/json, text/event-stream',
         'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
       },
       method: 'POST',
     });
@@ -399,8 +399,8 @@ describe('join_game with an existing seat', () => {
     const client = new Client({ name: 'test', version: '1' });
     await Promise.all([server.connect(a), client.connect(b)]);
     const result = (await client.callTool({
-      arguments: { invite: '123456789', name: 'Again' },
       name: 'join_game',
+      arguments: { name: 'Again', invite: '123456789' },
     })) as CallToolResult;
     await client.close();
     const first = result.content[0];

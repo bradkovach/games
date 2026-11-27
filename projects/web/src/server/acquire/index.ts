@@ -92,8 +92,8 @@ class AcquireSession implements GameSession {
 
 /** Acquire's registration in the game registry. */
 export const acquireModule: GameModule<AcquireSettings> = {
-  title: 'Acquire',
   slug: ACQUIRE_SLUG,
+  title: 'Acquire',
   //
   description:
     'Strategically develop, merge and invest in hotel chains to rev share prices to boost your portfolio.',

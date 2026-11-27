@@ -96,8 +96,8 @@ export class JoinPage implements OnInit {
       saveSeat(grant);
       await this.router.navigateByUrl(
         pages.game.table({
-          gameSlug: grant.gameSlug,
           tableId: grant.tableId,
+          gameSlug: grant.gameSlug,
         }),
       );
     } catch (error) {

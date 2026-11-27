@@ -24,10 +24,10 @@ const player = (
   stock: PlayerSummary['stock'] = undefined,
   cash: number | undefined = 6000,
 ): PlayerSummary => ({
-  cash,
-  handCount: 6,
   id,
   name: id.toUpperCase(),
+  cash,
+  handCount: 6,
   stock,
 });
 
@@ -211,9 +211,9 @@ describe('InfoTableComponent', () => {
 
   it('fills only your own column in secret games', async () => {
     const hidden = (id: string): PlayerSummary => ({
-      handCount: 6,
       id,
       name: id.toUpperCase(),
+      handCount: 6,
     });
     const el = await render([hidden('a'), hidden('b')], {
       me: { cash: 4200, stock: holdings({ tower: 2 }) },

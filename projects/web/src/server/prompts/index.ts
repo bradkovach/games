@@ -125,8 +125,8 @@ export function createPromptsModule(
 ): GameModule<GameSettings> {
   const admins = new Set(config.promptsAdmins ?? []);
   return {
-    title: config.promptsTitle ?? 'Game of Prompts',
     slug: PROMPTS_SLUG,
+    title: config.promptsTitle ?? 'Game of Prompts',
     description:
       'Cards Against Humanity, online, with expansion packs, fan decks, etc.',
     duration: '~30m',

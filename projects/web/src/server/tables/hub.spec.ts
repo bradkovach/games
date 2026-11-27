@@ -221,8 +221,8 @@ describe('TableHub', () => {
 
       hub.handle(a.tableId, guest.connection, {
         type: 'patchSeat',
-        avatar: hostAvatar as '☀',
         id: '1',
+        avatar: hostAvatar as '☀',
       });
       expect(guest.messages.at(-1)).toMatchObject({
         type: 'error',
@@ -231,8 +231,8 @@ describe('TableHub', () => {
 
       hub.handle(a.tableId, guest.connection, {
         type: 'patchSeat',
-        avatar: '⛵',
         id: '2',
+        avatar: '⛵',
       });
       expect(lobbyAvatars(guest.messages)).toEqual([
         hostAvatar,
@@ -245,8 +245,8 @@ describe('TableHub', () => {
       hub.start(a.tableId, host.id);
       hub.handle(a.tableId, guest.connection, {
         type: 'patchSeat',
-        avatar: '✈',
         id: '4',
+        avatar: '✈',
       });
       expect(guest.messages.at(-1)).toMatchObject({
         type: 'error',
@@ -300,8 +300,8 @@ describe('TableHub', () => {
       const guest = listener(b.playerId);
       hub.connect(a.tableId, guest.connection);
       const patch = (patch: {
-        avatar?: '☀' | '⛵';
         name?: string;
+        avatar?: '☀' | '⛵';
       }) =>
         hub.handle(a.tableId, guest.connection, {
           type: 'patchSeat',
@@ -315,7 +315,7 @@ describe('TableHub', () => {
         message: 'Nothing to change',
       });
       // The name is fine but the avatar is the host's: no change.
-      patch({ avatar: '☀', name: 'Ziggy' });
+      patch({ name: 'Ziggy', avatar: '☀' });
       expect(guest.messages.at(-1)).toMatchObject({
         type: 'error',
       });
@@ -323,10 +323,10 @@ describe('TableHub', () => {
         'Ziggy',
       );
 
-      patch({ avatar: '⛵', name: 'Ziggy' });
+      patch({ name: 'Ziggy', avatar: '⛵' });
       expect(store.listSeats(a.tableId)[1]).toMatchObject({
-        avatar: '⛵',
         name: 'Ziggy',
+        avatar: '⛵',
       });
     });
 

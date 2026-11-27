@@ -44,6 +44,7 @@ function makeView(
     discarded: [],
     endDeclared: false,
     me: {
+      id: 'a',
       cash,
       hand: [
         {
@@ -51,10 +52,9 @@ function makeView(
           tile: '1A',
         },
       ],
-      id: 'a',
       stock: { ...STOCK },
     },
-    phase: { kind: 'buyStock', playerId: 'a' },
+    phase: { playerId: 'a', kind: 'buyStock' },
     players: [],
     settings: { mode: 'classic', secretHoldings: false },
     ...rest,
@@ -114,7 +114,7 @@ describe('ActionPanelComponent', () => {
     );
 
     view.set(
-      makeView({ phase: { kind: 'placeTile', playerId: 'b' } }),
+      makeView({ phase: { playerId: 'b', kind: 'placeTile' } }),
     );
     await fixture.whenStable();
     expect(el.textContent).toContain(
@@ -153,7 +153,7 @@ describe('ActionPanelComponent', () => {
       TestBed.inject(PreferencesService).autoEndTurn.set(true);
       view.set(
         makeView({
-          phase: { kind: 'placeTile', playerId: 'a' },
+          phase: { playerId: 'a', kind: 'placeTile' },
           playable: false,
         }),
       );

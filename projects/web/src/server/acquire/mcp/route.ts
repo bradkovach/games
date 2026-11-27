@@ -13,13 +13,13 @@ import type { TableHub } from '../../tables/hub';
 import { type AgentSession, createAgentServer } from './server';
 
 export interface McpOptions {
+  /** Where the endpoint is mounted, e.g. `/mcp/acquire`. */
+  path: string;
   /** Host names the endpoint answers for (DNS-rebinding guard). */
   allowedHosts: string[];
   hub: () => TableHub;
   idleMs?: number;
   maxSessions?: number;
-  /** Where the endpoint is mounted, e.g. `/mcp/acquire`. */
-  path: string;
 }
 
 interface Entry {
@@ -159,5 +159,5 @@ function originAllowed(
 }
 
 function rpcError(code: number, message: string) {
-  return { error: { code, message }, id: null, jsonrpc: '2.0' };
+  return { id: null, error: { code, message }, jsonrpc: '2.0' };
 }

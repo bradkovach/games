@@ -4,7 +4,7 @@ import {
   type GameMode,
 } from './constants';
 
-const TIER_OFFSET = { cheap: 0, expensive: 2, mid: 1 } as const;
+const TIER_OFFSET = { mid: 1, cheap: 0, expensive: 2 } as const;
 
 /** Lower bound of each price bracket for a cheap-tier chain. */
 const BRACKETS = [2, 3, 4, 5, 6, 11, 21, 31, 41] as const;

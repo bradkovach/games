@@ -186,10 +186,10 @@ export class PromptsAdminPage implements OnInit {
   ): Promise<void> {
     await this.guard(async () => {
       await this.api.createDeck({
+        title: title.value,
         attribution: credit.value,
         prompts: [],
         responses: [],
-        title: title.value,
       });
       title.value = '';
       credit.value = '';

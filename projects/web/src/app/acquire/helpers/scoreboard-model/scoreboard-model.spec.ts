@@ -10,12 +10,12 @@ const sample: ScoreboardState = {
   chainSizes: { sackson: 5, tower: 12 },
   mode: 'classic',
   players: [
-    { cash: 1000, holdings: { tower: 5 }, id: 'a', name: 'A' },
+    { id: 'a', name: 'A', cash: 1000, holdings: { tower: 5 } },
     {
-      cash: 2000,
-      holdings: { sackson: 3, tower: 2 },
       id: 'b',
       name: 'B',
+      cash: 2000,
+      holdings: { sackson: 3, tower: 2 },
     },
   ],
 };
@@ -38,12 +38,12 @@ describe('scoreboard model', () => {
       ...sample,
       chainSizes: { tower: 12 },
       players: [
-        { cash: 0, holdings: { tower: 20 }, id: 'a', name: 'A' },
+        { id: 'a', name: 'A', cash: 0, holdings: { tower: 20 } },
         {
-          cash: 0,
-          holdings: { sackson: 1, tower: 6 },
           id: 'b',
           name: 'B',
+          cash: 0,
+          holdings: { sackson: 1, tower: 6 },
         },
       ],
     };

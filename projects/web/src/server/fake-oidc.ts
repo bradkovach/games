@@ -17,7 +17,7 @@ export interface FakeOidc {
   issuer: string;
   /** Signs an ID token; override claims to make bad ones. */
   mint(
-    user?: { email?: string; id?: string; name?: string },
+    user?: { id?: string; name?: string; email?: string; },
     options?: {
       audience?: string;
       expiresIn?: string;
@@ -37,8 +37,8 @@ export async function startFakeOidc({
     await generateKeyPair('RS256');
   const jwk: JWK = {
     ...(await exportJWK(publicKey)),
-    alg: 'RS256',
     kid: 'fake',
+    alg: 'RS256',
     use: 'sig',
   };
   let issuer = '';
@@ -75,10 +75,10 @@ export async function startFakeOidc({
     issuer,
     mint: (user = {}, options = {}) =>
       new SignJWT({
-        email: user.email,
         name: user.name ?? 'Hana',
+        email: user.email,
       })
-        .setProtectedHeader({ alg: 'RS256', kid: 'fake' })
+        .setProtectedHeader({ kid: 'fake', alg: 'RS256' })
         .setSubject(user.id ?? 'host1')
         .setIssuer(issuer)
         .setAudience(options.audience ?? clientId)

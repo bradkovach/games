@@ -17,8 +17,8 @@ export interface DeckCard {
 }
 
 export interface DeckSummary {
-  title: string;
   id: number;
+  title: string;
   attribution: string;
   prompts: number;
   responses: number;

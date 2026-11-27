@@ -64,41 +64,41 @@ export type CommandInput = z.input<typeof CommandSchema>;
 const PhaseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('notStarted') }),
   z.object({
-    kind: z.literal('placeTile'),
     playerId: PlayerIdSchema,
+    kind: z.literal('placeTile'),
   }),
   z.object({
-    kind: z.literal('foundChain'),
     playerId: PlayerIdSchema,
+    kind: z.literal('foundChain'),
     tile: TileIdSchema,
   }),
   z.object({
+    playerId: PlayerIdSchema,
     candidates: z.array(ChainIdSchema),
     kind: z.literal('chooseSurvivor'),
-    playerId: PlayerIdSchema,
     tile: TileIdSchema,
   }),
   z.object({
+    playerId: PlayerIdSchema,
     candidates: z.array(ChainIdSchema),
     kind: z.literal('chooseAcquired'),
-    playerId: PlayerIdSchema,
     remaining: z.array(ChainIdSchema),
     survivor: ChainIdSchema,
     tile: TileIdSchema,
   }),
   z.object({
+    playerId: PlayerIdSchema,
     acquired: ChainIdSchema,
     kind: z.literal('disposeStock'),
     mergemaker: PlayerIdSchema,
-    playerId: PlayerIdSchema,
     queue: z.array(PlayerIdSchema),
     remaining: z.array(ChainIdSchema),
     survivor: ChainIdSchema,
     tile: TileIdSchema,
   }),
   z.object({
-    kind: z.literal('buyStock'),
     playerId: PlayerIdSchema,
+    kind: z.literal('buyStock'),
   }),
   z.object({ kind: z.literal('gameOver') }),
 ]);
@@ -150,10 +150,10 @@ export const GameEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('chainFounded'),
+    playerId: PlayerIdSchema,
     chain: ChainIdSchema,
     founderCash: z.int().min(0),
     founderShare: z.boolean(),
-    playerId: PlayerIdSchema,
     tiles: z.array(TileIdSchema),
   }),
   z.object({
@@ -163,8 +163,8 @@ export const GameEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('mergeStarted'),
-    chains: z.array(ChainIdSchema),
     playerId: PlayerIdSchema,
+    chains: z.array(ChainIdSchema),
     tile: TileIdSchema,
   }),
   z.object({
@@ -175,9 +175,9 @@ export const GameEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('stockDisposed'),
+    playerId: PlayerIdSchema,
     cash: z.int().min(0).optional(),
     chain: ChainIdSchema,
-    playerId: PlayerIdSchema,
     sell: z.int().min(0).optional(),
     survivor: ChainIdSchema,
     trade: z.int().min(0).optional(),
@@ -194,8 +194,8 @@ export const GameEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('stockPurchased'),
-    cost: z.int().min(0).optional(),
     playerId: PlayerIdSchema,
+    cost: z.int().min(0).optional(),
     purchases: ChainCountsSchema.optional(),
   }),
   z.object({

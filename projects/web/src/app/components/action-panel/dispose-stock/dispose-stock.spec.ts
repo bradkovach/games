@@ -46,16 +46,16 @@ describe('DisposeStockComponent', () => {
           },
         ],
         me: {
+          id: 'a',
           cash: 6000,
           hand: [],
-          id: 'a',
           stock: { ...STOCK, sackson: 5 },
         },
         phase: {
+          playerId: 'a',
           acquired: 'sackson',
           kind: 'disposeStock',
           mergemaker: 'a',
-          playerId: 'a',
           queue: [],
           remaining: [],
           survivor: 'tower',

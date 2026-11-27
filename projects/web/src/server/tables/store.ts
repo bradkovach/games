@@ -9,9 +9,9 @@ import type {
 import type { GameModule } from './types';
 
 export interface SeatRow {
+  name: string;
   player_id: string;
   table_id: string;
-  name: string;
   /** `''` when the seat has no avatar. */
   avatar: string;
   seat_order: number;
@@ -156,9 +156,9 @@ export class TableStore {
             @name, @seat_order, @token_hash)`,
         )
         .run({
+          name: seat.name,
           player_id: seat.player_id,
           table_id: seat.table_id,
-          name: seat.name,
           seat_order: seat.seat_order,
           token_hash: seat.token_hash,
         });

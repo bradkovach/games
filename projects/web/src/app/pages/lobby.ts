@@ -329,8 +329,8 @@ export class LobbyPage implements OnInit {
   );
   protected readonly watchUrl = computed(() =>
     pages.game.table.watch({
-      gameSlug: this.gameSlug(),
       tableId: this.tableId(),
+      gameSlug: this.gameSlug(),
     }),
   );
   private readonly api = inject(Api);
@@ -346,8 +346,8 @@ export class LobbyPage implements OnInit {
       }
       clearTimeout(this.renewTimer);
       const ids = {
-        gameSlug: this.gameSlug(),
         tableId: this.tableId(),
+        gameSlug: this.gameSlug(),
       };
       void this.router.navigateByUrl(
         this.client.you()

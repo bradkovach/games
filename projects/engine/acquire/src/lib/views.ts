@@ -30,19 +30,19 @@ export interface ChainSummary {
 }
 
 export interface PlayerSummary {
+  id: string;
+  name: string;
   /** Omitted for other players when holdings are secret. */
   cash?: number;
   handCount: number;
-  id: string;
-  name: string;
   stock?: ChainCounts;
 }
 
 export interface PlayerView extends PublicView {
   me: {
+    id: string;
     cash: number;
     hand: { status: TileStatus; tile: TileId }[];
-    id: string;
     stock: ChainCounts;
   };
 }
@@ -69,12 +69,12 @@ export function playerView(
   return {
     ...view,
     me: {
+      id: playerId,
       cash: state.cash[playerId] ?? 0,
       hand: (state.hands[playerId] ?? []).map((tile) => ({
         status: tileStatus(state, tile),
         tile,
       })),
-      id: playerId,
       stock: { ...state.stock[playerId] },
     },
   };
@@ -99,9 +99,9 @@ export function publicView(state: GameState): PublicView {
     endDeclared: state.endDeclared,
     phase: state.phase,
     players: state.players.map(({ id, name }) => ({
-      handCount: state.hands[id]?.length ?? 0,
       id,
       name,
+      handCount: state.hands[id]?.length ?? 0,
       ...(hidden
         ? {}
         : {

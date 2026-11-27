@@ -222,10 +222,10 @@ export class ActionPanelComponent {
       return null;
     }
     return {
-      avatar: this.client.avatars().get(phase.playerId),
       name:
         this.client.names().get(phase.playerId) ??
         'another player',
+      avatar: this.client.avatars().get(phase.playerId),
     };
   });
 

@@ -27,9 +27,9 @@ const MEDAL_NAMES: Record<Medal, string> = {
 const HIDDEN_HINT = 'Secret until the game ends';
 
 interface Column {
-  cash: number | undefined;
   id: string;
   name: string;
+  cash: number | undefined;
   stock: ChainCounts | undefined;
 }
 
@@ -285,9 +285,9 @@ export class InfoTableComponent {
     return this.players().map((p) => {
       const own = p.id === you && me ? me : null;
       return {
-        cash: p.cash ?? own?.cash,
         id: p.id,
         name: p.name,
+        cash: p.cash ?? own?.cash,
         stock: p.stock ?? own?.stock,
       };
     });

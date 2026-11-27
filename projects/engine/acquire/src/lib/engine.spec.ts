@@ -64,7 +64,7 @@ function makeState(options: {
     ...state,
     board: options.board ?? {},
     hands: { a: [], b: [], c: [], ...options.hands },
-    phase: options.phase ?? { kind: 'placeTile', playerId: 'a' },
+    phase: options.phase ?? { playerId: 'a', kind: 'placeTile' },
   };
 }
 
@@ -95,8 +95,8 @@ describe('startGame', () => {
     }
     expect(remainingTiles(state)).toHaveLength(108 - 3 - 18);
     expect(state.phase).toEqual({
-      kind: 'placeTile',
       playerId: state.players[0].id,
+      kind: 'placeTile',
     });
   });
 
@@ -149,8 +149,8 @@ describe('placing tiles', () => {
     expect(state.stock['a'].tower).toBe(1);
     expect(state.bank.tower).toBe(24);
     expect(state.phase).toEqual({
-      kind: 'buyStock',
       playerId: 'a',
+      kind: 'buyStock',
     });
   });
 
@@ -203,7 +203,7 @@ describe('placing tiles', () => {
     let state = makeState({
       board,
       hands: { a: ['5B'] },
-      phase: { kind: 'buyStock', playerId: 'a' },
+      phase: { playerId: 'a', kind: 'buyStock' },
     });
     state = run(state, 'a', { type: 'endTurn' });
     expect(state.discarded).toEqual(['5B']);
@@ -223,7 +223,7 @@ describe('mergers', () => {
     let state = makeState({ board, hands: { b: ['4A'] } });
     state = {
       ...state,
-      phase: { kind: 'placeTile', playerId: 'b' },
+      phase: { playerId: 'b', kind: 'placeTile' },
       stock: {
         a: { ...state.stock['a'], sackson: 4 },
         b: { ...state.stock['b'], sackson: 1 },
@@ -234,8 +234,8 @@ describe('mergers', () => {
     // Sackson at 2 tiles is $200; tied first pools 2000 + 1000.
     expect(state.cash).toEqual({ a: 7500, b: 6000, c: 7500 });
     expect(state.phase).toMatchObject({
-      kind: 'disposeStock',
       playerId: 'b',
+      kind: 'disposeStock',
       queue: ['c', 'a'],
     });
     if (state.phase.kind === 'disposeStock') {
@@ -273,8 +273,8 @@ describe('mergers', () => {
     expect(chainSize(state, 'tower')).toBe(7);
     expect(chainSize(state, 'sackson')).toBe(0);
     expect(state.phase).toEqual({
-      kind: 'buyStock',
       playerId: 'b',
+      kind: 'buyStock',
     });
   });
 
@@ -306,7 +306,7 @@ describe('buying and ending', () => {
   it('enforces purchase limits and cash', () => {
     const state = makeState({
       board: line('tower', 'A', 1, 2),
-      phase: { kind: 'buyStock', playerId: 'a' },
+      phase: { playerId: 'a', kind: 'buyStock' },
     });
     const buy = (purchases: Record<string, number>) =>
       attempt(state, 'a', { type: 'endTurn', purchases });
@@ -319,15 +319,15 @@ describe('buying and ending', () => {
     expect(next.cash['a']).toBe(5400);
     expect(next.hands['a']).toHaveLength(1);
     expect(next.phase).toEqual({
-      kind: 'placeTile',
       playerId: 'b',
+      kind: 'placeTile',
     });
   });
 
   it('declares the end and scores the game', () => {
     let state = makeState({
       board: line('tower', 'A', 1, 11),
-      phase: { kind: 'buyStock', playerId: 'a' },
+      phase: { playerId: 'a', kind: 'buyStock' },
     });
     state.stock['b'].tower = 2;
     state = run(state, 'a', { type: 'declareEnd' });
@@ -383,16 +383,16 @@ describe('secrecy', () => {
     expect(redactEvent(draw, 'a')).toBe(draw);
     const buy: GameEvent = {
       type: 'stockPurchased',
-      cost: 600,
       playerId: 'a',
+      cost: 600,
       purchases: { tower: 3 },
     };
     expect(redactEvent(buy, null)).toBe(buy);
     const disposal: GameEvent = {
       type: 'stockDisposed',
+      playerId: 'a',
       cash: 400,
       chain: 'tower',
-      playerId: 'a',
       sell: 2,
       survivor: 'american',
       trade: 2,

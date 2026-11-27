@@ -28,18 +28,18 @@ async function render() {
   ]);
   fixture.componentRef.setInput('players', [
     {
-      handCount: 0,
       id: 'a',
       name: 'a',
+      handCount: 0,
       stock: { festival: 10 },
     },
     {
-      handCount: 0,
       id: 'b',
       name: 'b',
+      handCount: 0,
       stock: { festival: 6, tower: 9 },
     },
-    { handCount: 0, id: 'c', name: 'c', stock: { festival: 1 } },
+    { id: 'c', name: 'c', handCount: 0, stock: { festival: 1 } },
   ]);
   await fixture.whenStable();
   return fixture;

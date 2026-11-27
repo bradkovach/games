@@ -67,7 +67,7 @@ function chooseCommand(game: Game, random: () => number) {
       break;
     }
   }
-  return { command, playerId: phase.playerId };
+  return { playerId: phase.playerId, command };
 }
 
 function pick<T>(items: readonly T[], random: () => number): T {
@@ -107,7 +107,7 @@ describe('random full games', () => {
         game.state.phase.kind !== 'gameOver' &&
         steps < 5000
       ) {
-        const { command, playerId } = chooseCommand(
+        const { playerId, command } = chooseCommand(
           game,
           random,
         );

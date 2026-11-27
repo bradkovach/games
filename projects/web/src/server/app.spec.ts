@@ -41,7 +41,7 @@ describe('HTTP API', () => {
 
   it('rejects unknown avatars and invites', async () => {
     const avatar = await app.inject({
-      body: { avatar: '🦄', code: '000-000-000', name: 'Eve' },
+      body: { name: 'Eve', avatar: '🦄', code: '000-000-000' },
       method: 'POST',
       url: '/api/join',
     });
@@ -103,7 +103,7 @@ describe('HTTP API', () => {
 
   it('rejects bad invites and malformed requests', async () => {
     const badPin = await app.inject({
-      body: { code: '000-000-000', name: 'Eve' },
+      body: { name: 'Eve', code: '000-000-000' },
       method: 'POST',
       url: '/api/join',
     });

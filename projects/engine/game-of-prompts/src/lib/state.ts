@@ -20,8 +20,8 @@ export type Phase =
   'gameOver' | 'judging' | 'lobby' | 'playing' | 'roundOver';
 
 export interface Play {
-  cardIds: number[];
   playerId: string;
+  cardIds: number[];
 }
 
 export interface PlayerState {
@@ -33,9 +33,9 @@ export interface PlayerState {
 
 export interface RoundState {
   czarId: string;
+  promptId: number;
   number: number;
   plays: Play[];
-  promptId: number;
   /** The play the czar picked, or -1 until then. */
   winningIndex: number;
 }
@@ -86,15 +86,15 @@ export function apply(
         (id) => !event.cardIds.includes(id),
       );
       next.round!.plays.push({
-        cardIds: event.cardIds,
         playerId: event.playerId,
+        cardIds: event.cardIds,
       });
       return settle(next);
     }
     case 'randoPlayed': {
       const next = clone(state);
       const cardIds = take(next, 'response', event.count);
-      next.round!.plays.push({ cardIds, playerId: RANDO_ID });
+      next.round!.plays.push({ playerId: RANDO_ID, cardIds });
       return settle(next);
     }
     case 'roundStarted': {
@@ -102,9 +102,9 @@ export function apply(
       const [promptId = -1] = take(next, 'prompt', 1);
       next.round = {
         czarId: event.czarId,
+        promptId,
         number: (state.round?.number ?? 0) + 1,
         plays: [],
-        promptId,
         winningIndex: -1,
       };
       next.phase = 'playing';

@@ -17,7 +17,7 @@ describe('PlaceTileComponent', () => {
       'view',
       makeTestView({
         me: { ...makeTestView().me, hand: hand as never },
-        phase: { kind: 'placeTile', playerId: 'a' },
+        phase: { playerId: 'a', kind: 'placeTile' },
       }),
     );
     TestBed.tick();

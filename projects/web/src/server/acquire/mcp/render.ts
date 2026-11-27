@@ -31,11 +31,11 @@ const held = (view: PlayerView, c: ChainId) =>
     : chainName(c);
 
 export interface Snapshot {
+  playerId: string;
   chat: ChatMessage[];
   events: GameEvent[];
   lobby: AcquireLobby | null;
   moves: LegalMoves | null;
-  playerId: string;
   view: null | PlayerView;
 }
 

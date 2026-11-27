@@ -8,8 +8,8 @@ import type { TableHub } from './hub';
 
 /** What a game contributes to the shared table machinery. */
 export interface GameModule<S = unknown> {
-  readonly title: string;
   readonly slug: string;
+  readonly title: string;
   readonly description: string;
   readonly duration: string;
   /** Writes the extension row for a newly inserted table. */

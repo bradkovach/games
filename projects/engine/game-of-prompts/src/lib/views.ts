@@ -5,10 +5,10 @@ import type { GameState, Phase } from './state';
 import { pileSize } from './state';
 
 export interface PlayerSummary {
-  hasPlayed: boolean;
   id: string;
-  isCzar: boolean;
   name: string;
+  hasPlayed: boolean;
+  isCzar: boolean;
   rando: boolean;
   score: number;
 }
@@ -19,22 +19,22 @@ export interface PlayerView extends PublicView {
 }
 
 export interface PlayView {
+  /** Empty until the czar has judged. */
+  playerId: string;
   cardIds: number[];
   index: number;
   /** Your own answer; the czar's list hides authors until judged. */
   mine: boolean;
-  /** Empty until the czar has judged. */
-  playerId: string;
   winner: boolean;
 }
 
 export interface PublicView {
   czarId: string;
+  promptId: number;
   phase: Phase;
   pick: number;
   players: PlayerSummary[];
   plays: PlayView[];
-  promptId: number;
   promptsLeft: number;
   responsesLeft: number;
   round: number;
@@ -65,29 +65,29 @@ export function publicView(
   const showPlays = revealed || state.phase === 'judging';
   return {
     czarId: round?.czarId ?? '',
+    promptId: round?.promptId ?? -1,
     phase: state.phase,
     pick: round ? context.pickOf(round.promptId) : 0,
     players: state.players.map((p) => ({
+      id: p.id,
+      name: p.name,
       hasPlayed:
         round?.plays.some((play) => play.playerId === p.id) ??
         false,
-      id: p.id,
       isCzar: round?.czarId === p.id,
-      name: p.name,
       rando: p.rando,
       score: p.score,
     })),
     plays:
       round && showPlays
         ? round.plays.map((play, index) => ({
+            playerId: revealed ? play.playerId : '',
             cardIds: play.cardIds,
             index,
             mine: play.playerId === viewer,
-            playerId: revealed ? play.playerId : '',
             winner: revealed && index === round.winningIndex,
           }))
         : [],
-    promptId: round?.promptId ?? -1,
     promptsLeft: pileSize(state, 'prompt'),
     responsesLeft: pileSize(state, 'response'),
     round: round?.number ?? 0,

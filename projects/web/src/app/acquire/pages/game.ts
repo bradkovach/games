@@ -177,8 +177,8 @@ export class GamePage implements OnInit {
   );
   protected readonly lobbyUrl = computed(() =>
     pages.game.table({
-      gameSlug: this.gameSlug(),
       tableId: this.tableId(),
+      gameSlug: this.gameSlug(),
     }),
   );
   protected readonly myName = computed(
@@ -224,8 +224,8 @@ export class GamePage implements OnInit {
   });
   protected readonly watchUrl = computed(() =>
     pages.game.table.watch({
-      gameSlug: this.gameSlug(),
       tableId: this.tableId(),
+      gameSlug: this.gameSlug(),
     }),
   );
   private readonly actions =

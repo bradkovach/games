@@ -129,8 +129,8 @@ export class SpectatorPage implements OnInit {
   });
   protected readonly lobbyUrl = computed(() =>
     pages.game.table({
-      gameSlug: this.gameSlug(),
       tableId: this.tableId(),
+      gameSlug: this.gameSlug(),
     }),
   );
 

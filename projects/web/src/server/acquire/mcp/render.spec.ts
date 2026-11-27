@@ -37,12 +37,12 @@ describe('renderSnapshot', () => {
       ],
       discarded: [],
       endDeclared: false,
-      me: { cash: 6000, hand: [], id: 'a', stock: { ...STOCK } },
+      me: { id: 'a', cash: 6000, hand: [], stock: { ...STOCK } },
       phase: {
+        playerId: 'c',
         acquired: 'tower',
         kind: 'disposeStock',
         mergemaker: 'b',
-        playerId: 'c',
         queue: [],
         remaining: ['festival'],
         survivor: 'sackson',
@@ -52,22 +52,22 @@ describe('renderSnapshot', () => {
       settings: { mode: 'classic', secretHoldings: true },
     };
     const text = renderSnapshot({
+      playerId: 'a',
       chat: [],
       events: [],
       lobby: {
-        gameSlug: 'acquire',
-        hostPlayerId: 'a',
         id: 'g',
+        hostPlayerId: 'a',
+        gameSlug: 'acquire',
         players: [
-          { avatar: '⛵', id: 'a', name: 'Alice' },
-          { avatar: '⚓', id: 'b', name: 'Bob' },
-          { avatar: '☄', id: 'c', name: 'Carol' },
+          { id: 'a', name: 'Alice', avatar: '⛵' },
+          { id: 'b', name: 'Bob', avatar: '⚓' },
+          { id: 'c', name: 'Carol', avatar: '☄' },
         ],
         settings: { mode: 'classic', secretHoldings: true },
         status: 'in_game',
       },
       moves: null,
-      playerId: 'a',
       view,
     });
     expect(text).toContain(

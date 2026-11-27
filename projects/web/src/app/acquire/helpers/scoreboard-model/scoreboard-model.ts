@@ -8,10 +8,10 @@ import {
 } from 'engine/acquire';
 
 export interface ScoreboardPlayer {
-  cash: number;
-  holdings: Partial<Record<ChainId, number>>;
   id: string;
   name: string;
+  cash: number;
+  holdings: Partial<Record<ChainId, number>>;
 }
 
 export interface ScoreboardState {
@@ -32,10 +32,10 @@ export function emptyScoreboard(): ScoreboardState {
 
 export function newPlayer(n: number): ScoreboardPlayer {
   return {
-    cash: 0,
-    holdings: {},
     id: `p${Date.now().toString(36)}${n}`,
     name: `Player ${n}`,
+    cash: 0,
+    holdings: {},
   };
 }
 

@@ -15,10 +15,10 @@ import { HttpError } from './tables/hub';
 
 /** What a successful strategy proves about the caller. */
 export type AuthResult =
-  | { code: string; kind: 'pin'; tableId: string }
   | { kind: 'anonymous' }
   | { kind: 'host'; user: Me }
-  | { kind: 'token'; seat: SeatRow };
+  | { kind: 'token'; seat: SeatRow }
+  | { tableId: string; code: string; kind: 'pin'; };
 
 /** The lookups strategies need; the app wires these to the hub. */
 export interface AuthServices {
@@ -58,8 +58,8 @@ const MISSING: Record<Strategy, string | undefined> = {
 };
 
 const ClaimsSchema = z.object({
-  email: z.string().optional(),
   name: z.string().optional(),
+  email: z.string().optional(),
   sub: z.string().min(1),
 });
 
@@ -140,9 +140,9 @@ export function createHostVerifier(
     });
     const claims = ClaimsSchema.parse(payload);
     const user: Me = {
-      email: claims.email,
       id: claims.sub,
       name: claims.name ?? claims.email ?? 'Host',
+      email: claims.email,
     };
     const fingerprint = `${user.name}\n${user.email ?? ''}`;
     if (seen.get(user.id) !== fingerprint) {
@@ -212,7 +212,7 @@ async function attempt(
       }
       const tableId = services.gameForInvite(code);
       return tableId
-        ? { code, kind: 'pin', tableId }
+        ? { tableId, code, kind: 'pin' }
         : { error: 'Invalid or expired invite' };
     }
     case 'token': {

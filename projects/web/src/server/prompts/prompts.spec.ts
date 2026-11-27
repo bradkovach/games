@@ -61,11 +61,11 @@ describe('prompts module', () => {
       const hand = views.get(id)!.hand;
       hub.handle(tableId, c, {
         type: 'action',
+        id: 1,
         command: {
           type: 'play',
           cardIds: hand.slice(0, pick),
         },
-        id: 1,
       } as never);
     }
     expect(views.get(czarId)!.phase).toBe('judging');

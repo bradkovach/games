@@ -392,9 +392,9 @@ export class TableHub {
     }
     const seatToken = newId(24);
     const seat: SeatRow = {
+      name,
       player_id: newId(6),
       table_id: room.row.id,
-      name,
       avatar: avatar ?? firstFreeAvatar(taken) ?? '',
       // Leaving frees seats, so counting them could repeat an order.
       seat_order:
@@ -659,8 +659,8 @@ export class TableHub {
   private summary(game: GameModule): GameSummary {
     const counts = this.store.countByStatus(game.slug);
     return {
-      title: game.title,
       slug: game.slug,
+      title: game.title,
       description: game.description ?? '',
       duration: game.duration,
       inGame: counts.in_game,

@@ -18,10 +18,10 @@ import {
 
 const CardText = z.string().trim().min(1).max(300);
 const DeckBody = z.object({
+  title: z.string().trim().min(1).max(80),
   attribution: z.string().trim().max(500).default(''),
   prompts: z.array(CardText).max(2000).default([]),
   responses: z.array(CardText).max(5000).default([]),
-  title: z.string().trim().min(1).max(80),
 });
 const CardsBody = z.object({
   type: z.enum(['prompt', 'response']),
@@ -29,8 +29,8 @@ const CardsBody = z.object({
 });
 const DeckPatch = z
   .object({
-    attribution: z.string().trim().max(500),
     title: z.string().trim().min(1).max(80),
+    attribution: z.string().trim().max(500),
   })
   .partial();
 

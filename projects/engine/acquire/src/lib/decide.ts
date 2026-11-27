@@ -131,7 +131,7 @@ export function startGame(
       out.draw(id);
     }
   }
-  out.phase({ kind: 'placeTile', playerId: first });
+  out.phase({ playerId: first, kind: 'placeTile' });
   return out.events;
 }
 
@@ -148,7 +148,7 @@ function continueMerge(
       survivor,
       tiles: unincorporatedGroup(out.state, tile),
     });
-    return out.phase({ kind: 'buyStock', playerId: mergemaker });
+    return out.phase({ playerId: mergemaker, kind: 'buyStock' });
   }
   const sizes = chainSizes(out.state);
   const largest = Math.max(...remaining.map((c) => sizes[c]));
@@ -157,9 +157,9 @@ function continueMerge(
   );
   if (candidates.length > 1) {
     return out.phase({
+      playerId: mergemaker,
       candidates,
       kind: 'chooseAcquired',
-      playerId: mergemaker,
       remaining,
       survivor,
       tile,
@@ -181,7 +181,7 @@ function disposeStock(
   sell: number,
   trade: number,
 ) {
-  const { acquired, playerId, queue, survivor } = phase;
+  const { playerId, acquired, queue, survivor } = phase;
   const owned = out.state.stock[playerId][acquired];
   if (sell + trade > owned) {
     fail('You do not own that many shares');
@@ -196,9 +196,9 @@ function disposeStock(
     );
     out.emit({
       type: 'stockDisposed',
+      playerId,
       cash: sell * price,
       chain: acquired,
-      playerId,
       sell,
       survivor,
       trade,
@@ -218,9 +218,9 @@ function endGame(out: Emitter) {
     chainSizes: chainSizes(state),
     mode: state.settings.mode,
     players: state.players.map((p) => ({
+      id: p.id,
       cash: state.cash[p.id],
       holdings: state.stock[p.id],
-      id: p.id,
     })),
   });
   for (const [chain, payouts] of Object.entries(
@@ -270,8 +270,8 @@ function endTurn(
   if (purchases.length > 0) {
     out.emit({
       type: 'stockPurchased',
-      cost,
       playerId,
+      cost,
       purchases: Object.fromEntries(purchases),
     });
   }
@@ -297,7 +297,7 @@ function endTurn(
 
   const ids = out.state.players.map((p) => p.id);
   const next = ids[(ids.indexOf(playerId) + 1) % ids.length];
-  out.phase({ kind: 'placeTile', playerId: next });
+  out.phase({ playerId: next, kind: 'placeTile' });
 }
 
 function fail(message: string): never {
@@ -389,15 +389,15 @@ function handle(
       const founderShare = out.state.bank[command.chain] > 0;
       out.emit({
         type: 'chainFounded',
+        playerId,
         chain: command.chain,
         founderCash: founderShare
           ? 0
           : sharePrice(command.chain, tiles.length),
         founderShare,
-        playerId,
         tiles,
       });
-      return out.phase({ kind: 'buyStock', playerId });
+      return out.phase({ playerId, kind: 'buyStock' });
     }
     case 'passPlacement':
       if (phase.kind !== 'placeTile') {
@@ -407,7 +407,7 @@ function handle(
         fail('You have a playable tile');
       }
       out.emit({ type: 'placementPassed', playerId });
-      return out.phase({ kind: 'buyStock', playerId });
+      return out.phase({ playerId, kind: 'buyStock' });
     case 'placeTile':
       if (phase.kind !== 'placeTile') {
         fail('Unexpected command');
@@ -425,8 +425,8 @@ function nextHolder(
   if (playerId) {
     return out.phase({
       ...context,
-      kind: 'disposeStock',
       playerId,
+      kind: 'disposeStock',
       queue,
     });
   }
@@ -463,21 +463,21 @@ function placeTile(
 
   switch (placement.kind) {
     case 'found':
-      return out.phase({ kind: 'foundChain', playerId, tile });
+      return out.phase({ playerId, kind: 'foundChain', tile });
     case 'grow':
       out.emit({
         type: 'chainGrown',
         chain: placement.chain,
         tiles: placement.group,
       });
-      return out.phase({ kind: 'buyStock', playerId });
+      return out.phase({ playerId, kind: 'buyStock' });
     case 'independent':
-      return out.phase({ kind: 'buyStock', playerId });
+      return out.phase({ playerId, kind: 'buyStock' });
     case 'merge': {
       out.emit({
         type: 'mergeStarted',
-        chains: placement.chains,
         playerId,
+        chains: placement.chains,
         tile,
       });
       const sizes = chainSizes(out.state);
@@ -489,9 +489,9 @@ function placeTile(
       );
       if (candidates.length > 1) {
         return out.phase({
+          playerId,
           candidates,
           kind: 'chooseSurvivor',
-          playerId,
           tile,
         });
       }

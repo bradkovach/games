@@ -103,8 +103,8 @@ export const AvatarsQuerySchema = z.object({
 });
 
 export interface GameSummary {
-  title: string;
   slug: string;
+  title: string;
   description: string;
   duration: string;
 

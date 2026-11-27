@@ -52,22 +52,20 @@ const sortForRoutes = PerfectionistSortConfig.Create()
 
 const { customGroups, groups } = sortForRoutes.build();
 
-const iot = PerfectionistSortConfig.Create()
+const sortObjectLike = PerfectionistSortConfig.Create()
   .add('this-type', '^type$')
+  .add('this-id', '^id$')
+  .add('this-slug', '^slug$')
+  .add('this-name', '^name$')
   .add('path')
   .add('title')
-  .add('this-id', '^id$')
   .add('related-type', '.+[Tt]ype$')
-  .add('this-slug', '^slug$')
   .add('related-id', '.+[Ii]d$')
   .add('related-slug', '.+[Ss]lug$')
-  .add('id')
-  .add('slug')
-  .add('type')
-  .add('name');
+  .add('related-name', '.+[Nn]ame$');
 
 const interfacesObjectsTypes = {
-  ...iot.build(),
+  ...sortObjectLike.build(),
   type: 'natural',
 };
 

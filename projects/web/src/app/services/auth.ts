@@ -71,11 +71,11 @@ export class AuthService {
       issuer: string;
     };
     this.oauth.configure({
+      responseType: 'code',
       clientId: config.clientId,
       issuer: config.issuer,
       redirectUri: `${location.origin}/auth/callback`,
       requireHttps: config.issuer.startsWith('https:'),
-      responseType: 'code',
       scope: 'openid profile email offline_access',
       showDebugInformation: false,
     });
@@ -94,14 +94,14 @@ export class AuthService {
       return;
     }
     const claims = this.oauth.getIdentityClaims() as {
-      email?: string;
       name?: string;
+      email?: string;
       sub: string;
     };
     this.me.set({
-      email: claims.email,
       id: claims.sub,
       name: claims.name ?? claims.email ?? 'Host',
+      email: claims.email,
     });
   }
 }
