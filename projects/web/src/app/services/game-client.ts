@@ -4,6 +4,7 @@ import type {
   PlayerView,
   PublicView,
 } from 'engine/acquire';
+import type { CommandInput as PromptsCommandInput } from 'engine/game-of-prompts';
 
 import {
   computed,
@@ -33,7 +34,9 @@ export class GameClient implements OnDestroy {
   readonly avatars = computed(() => {
     const map = new Map<string, string>();
     for (const p of this.lobby()?.players ?? []) {
-      if (p.avatar) map.set(p.id, avatarEmoji(p.avatar));
+      if (p.avatar) {
+        map.set(p.id, avatarEmoji(p.avatar));
+      }
     }
     return map;
   });
@@ -51,8 +54,9 @@ export class GameClient implements OnDestroy {
   });
   readonly names = computed(() => {
     const map = new Map<string, string>();
-    for (const p of this.lobby()?.players ?? [])
+    for (const p of this.lobby()?.players ?? []) {
       map.set(p.id, p.name);
+    }
     return map;
   });
   readonly pending = signal(false);
@@ -97,7 +101,7 @@ export class GameClient implements OnDestroy {
     this.socket?.close();
   }
 
-  patchSeat(patch: { avatar?: string; name?: string }): void {
+  patchSeat(patch: { name?: string; avatar?: string }): void {
     this.post({
       type: 'patchSeat',
       id: this.nextId(),
@@ -109,7 +113,9 @@ export class GameClient implements OnDestroy {
   reconnect(spectate = false): void {
     this.spectate = spectate;
     this.error.set(null);
-    if (!spectate) this.left.set(false);
+    if (!spectate) {
+      this.left.set(false);
+    }
     const old = this.socket;
     if (old) {
       old.onclose = null;
@@ -128,8 +134,8 @@ export class GameClient implements OnDestroy {
     this.socket.send(JSON.stringify({ type: 'chat', id, text }));
   }
 
-  send(command: CommandInput): void {
-    this.post({ type: 'command', command, id: this.nextId() });
+  send(command: CommandInput | PromptsCommandInput): void {
+    this.post({ type: 'command', id: this.nextId(), command });
   }
 
   private handle(message: ServerMessage): void {
@@ -184,7 +190,7 @@ export class GameClient implements OnDestroy {
     const protocol =
       location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(
-      `${protocol}://${location.host}${routes.ws({ gameSlug: this.gameSlug, tableId: this.tableId })}`,
+      `${protocol}://${location.host}${routes.ws({ tableId: this.tableId, gameSlug: this.gameSlug })}`,
     );
     this.socket = socket;
     socket.onopen = () => {
@@ -212,7 +218,9 @@ export class GameClient implements OnDestroy {
         this.error.set(event.reason || 'Connection refused');
         return;
       }
-      if (this.closed) return;
+      if (this.closed) {
+        return;
+      }
       const delay = Math.min(10_000, 500 * 2 ** this.retry++);
       setTimeout(() => this.open(), delay);
     };

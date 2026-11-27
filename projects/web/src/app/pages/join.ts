@@ -111,18 +111,23 @@ export class JoinPage implements OnInit {
   /** Greys out mascots other players already picked. */
   async loadTaken(): Promise<void> {
     const code = this.token ?? this.pin();
-    if (!code.trim()) return;
+    if (!code.trim()) {
+      return;
+    }
     try {
       const { taken } = await this.api.avatarsTaken(code);
       this.taken.set(taken);
-      if (taken.includes(this.avatar() ?? ''))
+      if (taken.includes(this.avatar() ?? '')) {
         this.avatar.set(null);
+      }
     } catch {
       this.taken.set([]);
     }
   }
 
   ngOnInit(): void {
-    if (this.token) void this.loadTaken();
+    if (this.token) {
+      void this.loadTaken();
+    }
   }
 }

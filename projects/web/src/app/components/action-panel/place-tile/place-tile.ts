@@ -98,7 +98,9 @@ export class PlaceTileComponent {
   protected readonly prefs = inject(PreferencesService);
 
   protected declare(): void {
-    if (!confirm('Declare the end of the game?')) return;
+    if (!confirm('Declare the end of the game?')) {
+      return;
+    }
     this.client.send({ type: 'declareEnd' });
   }
 }

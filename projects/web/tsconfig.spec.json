@@ -5,7 +5,10 @@
   "compilerOptions": {
     "types": ["vitest/globals", "node"],
     "paths": {
-      "engine/acquire": ["../engine/acquire/src/public-api.ts"]
+      "engine/acquire": ["../engine/acquire/src/public-api.ts"],
+      "engine/game-of-prompts": [
+        "../engine/game-of-prompts/src/public-api.ts"
+      ]
     }
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]

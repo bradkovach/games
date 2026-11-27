@@ -29,6 +29,7 @@ export async function seedGame({
   base,
   guests = ['Bob'],
   seatHost = true,
+  gameSlug = 'acquire',
   issuer,
   settings = {},
 }) {
@@ -36,21 +37,21 @@ export async function seedGame({
   const auth = { authorization: `Bearer ${token}` };
   const { tableId } = await post(
     base,
-    '/api/games/acquire',
+    `/api/games/${gameSlug}`,
     settings,
     auth,
   );
   const host = seatHost
     ? await post(
         base,
-        `/api/games/acquire/${tableId}/seat`,
+        `/api/games/${gameSlug}/${tableId}/seat`,
         { name: 'Hana' },
         auth,
       )
     : null;
   const invite = await post(
     base,
-    `/api/games/acquire/${tableId}/invites`,
+    `/api/games/${gameSlug}/${tableId}/invites`,
     {},
     auth,
   );
@@ -60,7 +61,14 @@ export async function seedGame({
       await post(base, '/api/join', { code: invite.pin, name }),
     );
   }
-  return { guests: seats, host, invite, tableId, token };
+  return {
+    gameSlug,
+    guests: seats,
+    host,
+    invite,
+    tableId,
+    token,
+  };
 }
 
 /** Opens a seated WebSocket; `onState` gets every state message. */
@@ -90,10 +98,13 @@ export function connect(base, grant, onState = () => {}) {
 }
 
 /** Starts a game as its host; pass what `seedGame` returned. */
-export async function startGame(base, { tableId, token }) {
+export async function startGame(
+  base,
+  { gameSlug = 'acquire', tableId, token },
+) {
   await post(
     base,
-    `/api/games/acquire/${tableId}/start`,
+    `/api/games/${gameSlug}/${tableId}/start`,
     {},
     {
       authorization: `Bearer ${token}`,
@@ -139,6 +150,40 @@ export function simpleMove(view) {
     default:
       return null;
   }
+}
+
+/** Like simpleMove, but varies tiles and buys stock so mergers happen. */
+export function mergerMove(view) {
+  const { phase } = view;
+  if (phase.kind === 'placeTile') {
+    const playable = view.me.hand.filter(
+      (t) => t.status === 'playable',
+    );
+    if (playable.length === 0) return { type: 'passPlacement' };
+    const pick =
+      playable[Math.floor(Math.random() * playable.length)];
+    return { type: 'placeTile', tile: pick.tile };
+  }
+  if (phase.kind === 'buyStock') {
+    const purchases = {};
+    let left = 3;
+    let cash = view.me.cash;
+    for (const c of view.chains) {
+      if (!c.active || left === 0) continue;
+      const n = Math.min(
+        left,
+        c.bank,
+        Math.floor(cash / c.price),
+      );
+      if (n > 0) {
+        purchases[c.chain] = n;
+        left -= n;
+        cash -= n * c.price;
+      }
+    }
+    return { type: 'endTurn', discardDead: true, purchases };
+  }
+  return simpleMove(view);
 }
 
 /** Seats a bot that answers its own turns after `delayMs`. */

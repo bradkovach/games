@@ -59,7 +59,9 @@ export class AgentSeat implements Connection {
   close(): void {
     this.closed = true;
     this.disconnect();
-    for (const wake of this.waiters) wake();
+    for (const wake of this.waiters) {
+      wake();
+    }
   }
 
   /** Whether another player has said something not yet reported. */
@@ -91,7 +93,9 @@ export class AgentSeat implements Connection {
         this.freshEvents.push(...message.events);
         break;
     }
-    for (const wake of this.waiters) wake();
+    for (const wake of this.waiters) {
+      wake();
+    }
   }
 
   /** Events and chat received since the last call. */
@@ -114,7 +118,9 @@ export class AgentSeat implements Connection {
     timeoutMs: number,
     signal?: AbortSignal,
   ): Promise<boolean> {
-    if (ready()) return Promise.resolve(true);
+    if (ready()) {
+      return Promise.resolve(true);
+    }
     return new Promise((resolve) => {
       const finish = (result: boolean) => {
         clearTimeout(timer);
@@ -123,8 +129,11 @@ export class AgentSeat implements Connection {
         resolve(result);
       };
       const check = () => {
-        if (this.closed) finish(false);
-        else if (ready()) finish(true);
+        if (this.closed) {
+          finish(false);
+        } else if (ready()) {
+          finish(true);
+        }
       };
       const stop = () => finish(false);
       const timer = setTimeout(stop, timeoutMs);

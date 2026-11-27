@@ -34,6 +34,7 @@ services:
     restart: unless-stopped
     environment:
       PUBLIC_URL: https://game.contoso.com
+      SITE_TITLE: Friday Games
       SESSION_SECRET: ${SESSION_SECRET:?set in .env}
       OIDC_ISSUER: https://game.contoso.com/dex
       OIDC_CLIENT_ID: acquire
@@ -255,17 +256,49 @@ always shown, and a fresh invite replaces each one before it expires
 
 ## Configuration
 
-| Variable            | Default                     |
-| ------------------- | --------------------------- |
-| `PORT`              | `4000`                      |
-| `HOST`              | `0.0.0.0`                   |
-| `DATA_DIR`          | `data` (SQLite database)    |
-| `GAME_IDLE_MINUTES` | `15` (delete idle games)    |
-| `PUBLIC_URL`        | `http://localhost:4200`     |
-| `ALLOWED_HOSTS`     | extra SSR hosts, comma-sep. |
-| `SESSION_SECRET`    | random per start (set it!)  |
-| `OIDC_ISSUER`       | `http://localhost:5556/dex` |
-| `OIDC_CLIENT_ID`    | `acquire`                   |
+| Variable             | Default                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| `PORT`               | `4000`                                                               |
+| `HOST`               | `0.0.0.0`                                                            |
+| `DATA_DIR`           | `data` (SQLite database)                                             |
+| `GAME_IDLE_MINUTES`  | `15` (delete idle games)                                             |
+| `PUBLIC_URL`         | `http://localhost:4200`                                              |
+| `SITE_TITLE`         | `package.json` name (`acquire`); used in navigation and browser tabs |
+| `ALLOWED_HOSTS`      | extra SSR hosts, comma-sep.                                          |
+| `SESSION_SECRET`     | random per start (set it!)                                           |
+| `OIDC_ISSUER`        | `http://localhost:5556/dex`                                          |
+| `OIDC_CLIENT_ID`     | `acquire`                                                            |
+| `GAME_PROMPTS_TITLE` | `Game of Prompts` (display)                                          |
+| `PROMPTS_ADMINS`     | OIDC `sub`s/emails (comma-sep.) who may manage prompts decks         |
+
+## Game of Prompts
+
+A party game of prompt and answer cards (`prompts` slug; internal
+name `game-of-prompts`, engine entry point
+`engine/game-of-prompts`). It uses no official branding; the title
+shown in the UI comes from `GAME_PROMPTS_TITLE`. Decks, cards and
+settings live in `prompts_*` tables. Prompt text uses `{0}`, `{1}`
+placeholders for blanks, and the server derives the number of
+answers to pick from them. Each game stores a seeded shuffle, so
+no card repeats before the piles run out. Settings: hand size
+(5-15, default 10), win score, and the Rando Cardrissian house
+rule. Players can drag cards into blanks or, for accessibility,
+choose them in dropdowns.
+In the play and watch views, open **Preferences** to hide the
+navigation bar for Prompts on this browser.
+
+Users listed in `PROMPTS_ADMINS` get a deck manager at
+`/prompts/admin` (create decks, add and retire cards, edit the
+attribution, which is hidden when blank). The built-in deck is
+seeded from `projects/web/src/server/prompts/data/core-ca.json`
+(Canadian-edition print-and-play cards, CC BY-NC-SA 2.0). Regenerate
+it from the PDF with `tools/import-cards.mjs`, which reads OCR
+output; run Tesseract through Docker
+(`jitesoft/tesseract-ocr`) rather than installing it. There is no
+MCP endpoint for this game yet.
+
+New engine entry points must also be mapped in
+`projects/web/tsconfig.app.json` and `tsconfig.spec.json` `paths`.
 
 ## Production without Docker
 
@@ -275,6 +308,30 @@ SESSION_SECRET=… PUBLIC_URL=https://… npm run serve:ssr:web
 ```
 
 To build the image locally: `docker build -t acquire .`
+
+### Home page screenshots
+
+The home page shows the images in
+`projects/web/public/screenshots/<gameSlug>/*.{jpg,jpeg,png}` for
+each game, sorted by file name. The server scans the browser dist
+folder once at startup and returns full URLs (based on
+`PUBLIC_URL`) in `/api/games`. A game with no folder gets an empty
+list. Restart the server after adding images, and rebuild if you
+are serving from `dist`.
+
+`npm run screenshots` (`tools/screenshots.mjs`) regenerates them.
+It starts the built server on a throwaway database, plays games
+with bots and captures the Acquire board, player and merger
+screens and the prompts answer, judging and scores screens.
+Run it before building the image and commit the results:
+
+```bash
+npm run build && npm run screenshots && docker build -t acquire .
+```
+
+`GAMES=prompts` limits it to some games (comma-separated);
+`CHROME_PATH`, `PORT` (4338) and `OUT_DIR` are also read. The
+Prompts screenshots use a demo deck and hide site navigation.
 
 ## Quality
 
@@ -305,6 +362,10 @@ or real players.
   `/tmp/acquire-ui-check`. Set `CHROME_PATH` if Chrome isn't at
   `/usr/bin/google-chrome`; `PORT`, `OUT_DIR` and `TURNS` are also
   read.
+- `node tools/prompts-check.mjs` (needs a build): plays rounds of
+  the prompts game in headless Chrome, covering drag and drop,
+  tap-to-assign, the dropdown mode and judging. Screenshots go to
+  `/tmp/prompts-check` (`CHROME_PATH`, `PORT`, `OUT_DIR` apply).
 - `tools/dev.mjs` (`npm start`): runs `ng serve web`. It refuses to
   start if the dev WebSocket port (`ACQUIRE_DEV_WS_PORT`, 4001) is
   taken, and reports when that listener answers a health check.
@@ -314,6 +375,7 @@ or real players.
   with `OIDC_ISSUER` set to its URL), seats the host unless `seatHost: false`, and
   seats guests through an invite. `runBot()` seats a bot that plays
   simple legal moves over the WebSocket. `startGame(base, game)`
-  starts a game that `seedGame()` returned.
+  starts a game that `seedGame()` returned. Both take a `gameSlug`
+  (default `acquire`).
   Put the host's seat grant in localStorage as
   `acquire.seat.<tableId>` to open the game in a browser as the host.

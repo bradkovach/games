@@ -15,7 +15,9 @@ const services: AuthServices = {
   seatForToken: (gameId, token) =>
     gameId === 'g1' && token === 'seat-1' ? seat : null,
   verifyHost: async (token) => {
-    if (token !== 'jwt-1') throw new Error('bad token');
+    if (token !== 'jwt-1') {
+      throw new Error('bad token');
+    }
     return { id: 'u1', name: 'Hana' };
   },
 };

@@ -7,9 +7,13 @@ export function clearSeat(tableId: string): void {
 }
 
 export function loadSeat(tableId: string): null | SeatGrant {
-  if (typeof localStorage === 'undefined') return null;
+  if (typeof localStorage === 'undefined') {
+    return null;
+  }
   const raw = localStorage.getItem(key(tableId));
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     return JSON.parse(raw) as SeatGrant;
   } catch {

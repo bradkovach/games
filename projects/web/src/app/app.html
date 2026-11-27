@@ -1,18 +1,12 @@
-@if (!(frame() && prefs.hideNav())) {
+@if (!hideNav()) {
   <header class="topbar">
-    <a class="brand" routerLink="/">Acquire</a>
+    <a class="brand" routerLink="/">{{
+      siteTitle.siteTitle()
+    }}</a>
     <nav>
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        >Play</a
-      >
-      <a
-        routerLink="/acquire/scoreboard"
-        routerLinkActive="active"
-        >Scoreboard</a
-      >
+      <a routerLink="/join">Join a Game</a>
+      <a routerLink="/acquire">Acquire</a>
+      <a routerLink="/prompts">Game of Prompts</a>
     </nav>
     <label class="theme">
       <span class="visually-hidden">Colour theme</span>

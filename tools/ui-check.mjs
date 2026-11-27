@@ -23,6 +23,7 @@ import { chromium } from 'playwright-core';
 
 import {
   connect,
+  mergerMove,
   runBot,
   seedGame,
   simpleMove,
@@ -223,40 +224,6 @@ async function checkLobby(browser) {
   );
   await boardPage.waitForSelector('.frame');
   await boardPage.context().close();
-}
-
-/** Like simpleMove, but varies tiles and buys stock so mergers happen. */
-function mergerMove(view) {
-  const { phase } = view;
-  if (phase.kind === 'placeTile') {
-    const playable = view.me.hand.filter(
-      (t) => t.status === 'playable',
-    );
-    if (playable.length === 0) return { type: 'passPlacement' };
-    const pick =
-      playable[Math.floor(Math.random() * playable.length)];
-    return { type: 'placeTile', tile: pick.tile };
-  }
-  if (phase.kind === 'buyStock') {
-    const purchases = {};
-    let left = 3;
-    let cash = view.me.cash;
-    for (const c of view.chains) {
-      if (!c.active || left === 0) continue;
-      const n = Math.min(
-        left,
-        c.bank,
-        Math.floor(cash / c.price),
-      );
-      if (n > 0) {
-        purchases[c.chain] = n;
-        left -= n;
-        cash -= n * c.price;
-      }
-    }
-    return { type: 'endTurn', discardDead: true, purchases };
-  }
-  return simpleMove(view);
 }
 
 /**

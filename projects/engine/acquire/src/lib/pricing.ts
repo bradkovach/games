@@ -53,7 +53,9 @@ export function bonusPlaces(
   const holders = Object.entries(holdings)
     .filter(([, count]) => count > 0)
     .sort(([, a], [, b]) => b - a);
-  if (holders.length === 0 || table.price === 0) return [];
+  if (holders.length === 0 || table.price === 0) {
+    return [];
+  }
 
   if (holders.length === 1) {
     const extra =
@@ -111,7 +113,9 @@ export function bonusTable(
   mode: GameMode,
 ): BonusTable {
   const price = sharePrice(chain, size);
-  if (price === 0) return { price, primary: 0, secondary: 0 };
+  if (price === 0) {
+    return { price, primary: 0, secondary: 0 };
+  }
   if (mode === 'classic') {
     return { price, primary: price * 10, secondary: price * 5 };
   }
@@ -137,8 +141,9 @@ export function computeBonuses(
 ): Record<string, number> {
   const payouts: Record<string, number> = {};
   for (const place of bonusPlaces(holdings, chain, size, mode)) {
-    for (const player of place.players)
+    for (const player of place.players) {
       payouts[player] = place.each;
+    }
   }
   return payouts;
 }
@@ -152,7 +157,9 @@ export function sharePrice(
   chain: ChainId,
   size: number,
 ): number {
-  if (size < 2) return 0;
+  if (size < 2) {
+    return 0;
+  }
   const step =
     bracketIndex(size) + TIER_OFFSET[CHAIN_TIER[chain]];
   return 200 + step * 100;
@@ -161,7 +168,9 @@ export function sharePrice(
 function bracketIndex(size: number): number {
   let index = -1;
   for (const [i, min] of BRACKETS.entries()) {
-    if (size >= min) index = i;
+    if (size >= min) {
+      index = i;
+    }
   }
   return index;
 }

@@ -53,7 +53,9 @@ export class LogPanelComponent {
     afterRenderEffect(() => {
       this.lines();
       const list = this.list().nativeElement;
-      if (this.following) list.scrollTop = list.scrollHeight;
+      if (this.following) {
+        list.scrollTop = list.scrollHeight;
+      }
     });
   }
 

@@ -42,10 +42,14 @@ export function newPlayer(n: number): ScoreboardPlayer {
 export function parseScoreboard(
   raw: null | string,
 ): ScoreboardState {
-  if (!raw) return emptyScoreboard();
+  if (!raw) {
+    return emptyScoreboard();
+  }
   try {
     const value = JSON.parse(raw) as ScoreboardState;
-    if (!Array.isArray(value.players)) return emptyScoreboard();
+    if (!Array.isArray(value.players)) {
+      return emptyScoreboard();
+    }
     return {
       chainSizes: value.chainSizes ?? {},
       mode: value.mode === 'tycoon' ? 'tycoon' : 'classic',
@@ -59,7 +63,9 @@ export function parseScoreboard(
 export function score(
   state: ScoreboardState,
 ): GameResults | null {
-  if (state.players.length === 0) return null;
+  if (state.players.length === 0) {
+    return null;
+  }
   return finalScore({
     chainSizes: state.chainSizes,
     mode: state.mode,

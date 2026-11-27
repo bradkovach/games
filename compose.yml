@@ -12,6 +12,7 @@ services:
   #   build: .
   #   environment:
   #     PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+  #     SITE_TITLE: ${SITE_TITLE:-}
   #     SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
   #     OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER in .env}
   #     OIDC_CLIENT_ID: acquire

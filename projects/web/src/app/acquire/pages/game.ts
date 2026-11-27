@@ -15,20 +15,20 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { pages } from '../../shared/routes';
-import { ActionPanelComponent } from '../components/action-panel/action-panel';
-import { BoardComponent } from '../components/board/board';
-import { ChatPanelComponent } from '../components/chat-panel/chat-panel';
-import { InfoTableComponent } from '../components/info-table/info-table';
-import { LogPanelComponent } from '../components/log-panel/log-panel';
-import { PanelComponent } from '../components/panel/panel';
-import { PreferencesPanelComponent } from '../components/preferences-panel';
-import { ResultsPanelComponent } from '../components/results-panel/results-panel';
-import { StatusBarComponent } from '../components/status-bar/status-bar';
-import { tileHints } from '../components/tile-hints';
-import { GameClient } from '../services/game-client';
-import { PreferencesService } from '../services/preferences';
-import { loadSeat } from '../services/seats';
+import { pages } from '../../../shared/routes';
+import { ActionPanelComponent } from '../../components/action-panel/action-panel';
+import { BoardComponent } from '../../components/board/board';
+import { ChatPanelComponent } from '../../components/chat-panel/chat-panel';
+import { InfoTableComponent } from '../../components/info-table/info-table';
+import { LogPanelComponent } from '../../components/log-panel/log-panel';
+import { PanelComponent } from '../../components/panel/panel';
+import { PreferencesPanelComponent } from '../../components/preferences-panel';
+import { ResultsPanelComponent } from '../../components/results-panel/results-panel';
+import { StatusBarComponent } from '../../components/status-bar/status-bar';
+import { tileHints } from '../../components/tile-hints';
+import { GameClient } from '../../services/game-client';
+import { PreferencesService } from '../../services/preferences';
+import { loadSeat } from '../../services/seats';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -188,27 +188,36 @@ export class GamePage implements OnInit {
   /** True whenever this player owes the table a decision. */
   protected readonly myTurn = computed(() => {
     const view = this.view();
-    if (!view) return false;
+    if (!view) {
+      return false;
+    }
     const { phase } = view;
     return 'playerId' in phase && phase.playerId === view.me.id;
   });
   protected readonly prefs = inject(PreferencesService);
   protected readonly selectable = computed(() => {
     const view = this.view();
-    if (!view) return [];
+    if (!view) {
+      return [];
+    }
     const { phase } = view;
     if (
       phase.kind !== 'placeTile' ||
       phase.playerId !== view.me.id
-    )
+    ) {
       return [];
+    }
     return view.me.hand
       .filter((t) => t.status === 'playable')
       .map((t) => t.tile);
   });
   protected readonly turnCue = computed(() => {
-    if (this.view()?.results) return 'Game over';
-    if (this.myTurn()) return 'Your turn';
+    if (this.view()?.results) {
+      return 'Game over';
+    }
+    if (this.myTurn()) {
+      return 'Your turn';
+    }
     const active = this.activePlayer();
     const name = active && this.client.names().get(active);
     return name ? `Waiting for ${name}` : null;
@@ -224,7 +233,9 @@ export class GamePage implements OnInit {
   /** Changes with each decision this player is asked to make. */
   private readonly decision = computed(() => {
     const view = this.view();
-    if (!view || !this.myTurn()) return null;
+    if (!view || !this.myTurn()) {
+      return null;
+    }
     return `${view.phase.kind}:${this.client.log().length}`;
   });
 
@@ -245,7 +256,9 @@ export class GamePage implements OnInit {
     // Small screens scroll the actions away; bring them back once
     // the panel has rendered the new decision.
     effect(() => {
-      if (!this.decision()) return;
+      if (!this.decision()) {
+        return;
+      }
       afterNextRender(() => this.revealActions(), {
         injector: this.injector,
       });
@@ -253,8 +266,9 @@ export class GamePage implements OnInit {
   }
   ngOnInit(): void {
     this.hasSeat = loadSeat(this.tableId()) !== null;
-    if (this.hasSeat)
+    if (this.hasSeat) {
       this.client.connect(this.gameSlug(), this.tableId());
+    }
   }
 
   protected readonly nameOf = (id: string) =>
@@ -264,12 +278,18 @@ export class GamePage implements OnInit {
   private revealActions(): void {
     const panel = this.actions()?.nativeElement;
     const scroller = panel?.closest<HTMLElement>('.side');
-    if (!panel || !scroller?.scrollTo) return;
-    if (scroller.scrollHeight <= scroller.clientHeight) return;
+    if (!panel || !scroller?.scrollTo) {
+      return;
+    }
+    if (scroller.scrollHeight <= scroller.clientHeight) {
+      return;
+    }
     const offset =
       panel.getBoundingClientRect().top -
       scroller.getBoundingClientRect().top;
-    if (Math.abs(offset) < 2) return;
+    if (Math.abs(offset) < 2) {
+      return;
+    }
     const still =
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
         .matches ?? true;

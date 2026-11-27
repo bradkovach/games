@@ -10,8 +10,8 @@ const NameSchema = z.string().trim().min(1).max(40);
 
 /** Fields a seated player can change; at least one is required. */
 const SeatPatchShape = {
-  avatar: AvatarSchema.optional(),
   name: NameSchema.optional(),
+  avatar: AvatarSchema.optional(),
 };
 export const CHAT_MAX = 200;
 
@@ -23,8 +23,8 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('command'),
-    command: z.unknown(),
     id: z.string().max(64),
+    command: z.unknown(),
   }),
   z.object({
     type: z.literal('hello'),
@@ -43,8 +43,8 @@ export type ActionMessage = Exclude<
 >;
 /** Table talk; kept apart from the game's event log. */
 export interface ChatMessage {
-  at: number;
   playerId: string;
+  at: number;
   text: string;
 }
 
@@ -52,11 +52,11 @@ export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
 /** A table's lobby; `S` is the game's own settings. */
 export interface LobbyInfo<S = unknown> {
-  gameSlug: string;
+  id: string;
   /** Null while the host has no seat. */
   hostPlayerId: null | string;
-  id: string;
-  players: { avatar: string; id: string; name: string }[];
+  gameSlug: string;
+  players: { id: string; name: string; avatar: string }[];
   settings: S;
   status: TableStatus;
 }
@@ -67,31 +67,31 @@ export type ServerMessage<
   V = unknown,
   S = unknown,
 > =
+  | { type: 'ack'; id: string }
+  | { type: 'chat'; messages: ChatMessage[] }
+  | { type: 'error'; id: string; message: string }
+  | { type: 'lobby'; lobby: LobbyInfo<S>; you: null | string }
   | {
+      type: 'state';
       /** Redacted for the recipient. */
       events: E[];
       seq: number;
-      type: 'state';
       view: V;
       you: null | string;
-    }
-  | { id: string; message: string; type: 'error' }
-  | { id: string; type: 'ack' }
-  | { lobby: LobbyInfo<S>; type: 'lobby'; you: null | string }
-  | { messages: ChatMessage[]; type: 'chat' };
+    };
 
 /** Where a table is in its life; owned by the table hub. */
 export type TableStatus = 'finished' | 'in_game' | 'in_lobby';
 
 export const JoinRequestSchema = z.object({
+  name: NameSchema,
   avatar: AvatarSchema.optional(),
   code: z.string().min(1).max(512),
-  name: NameSchema,
 });
 
 export const HostSeatSchema = z.object({
-  avatar: AvatarSchema.optional(),
   name: NameSchema,
+  avatar: AvatarSchema.optional(),
 });
 
 export interface HostStatus {
@@ -103,10 +103,19 @@ export const AvatarsQuerySchema = z.object({
 });
 
 export interface GameSummary {
+  title: string;
+  slug: string;
+  description: string;
+  duration: string;
+
   inGame: number;
   inLobby: number;
-  slug: string;
-  title: string;
+
+  maxPlayers: number;
+  minPlayers: number;
+
+  /** Absolute URLs of `screenshots/<slug>/*` images, maybe []. */
+  screenshots: string[];
 }
 
 export interface InviteInfo {
@@ -117,14 +126,14 @@ export interface InviteInfo {
 }
 
 export interface Me {
-  email?: string;
   id: string;
   name: string;
+  email?: string;
 }
 
 export interface SeatGrant {
-  gameSlug: string;
   playerId: string;
-  seatToken: string;
   tableId: string;
+  gameSlug: string;
+  seatToken: string;
 }

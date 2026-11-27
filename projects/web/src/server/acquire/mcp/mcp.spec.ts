@@ -31,20 +31,27 @@ interface Structured {
 
 /** The first legal move, as a tool call. */
 function firstMove(moves: LegalMoves): [string, object] {
-  if (moves.place?.length)
+  if (moves.place?.length) {
     return ['place_tile', { tile: moves.place[0].tile }];
-  if (moves.pass) return ['pass_placement', {}];
-  if (moves.found)
+  }
+  if (moves.pass) {
+    return ['pass_placement', {}];
+  }
+  if (moves.found) {
     return ['found_chain', { chain: moves.found[0] }];
-  if (moves.pickSurvivor)
+  }
+  if (moves.pickSurvivor) {
     return ['choose_survivor', { chain: moves.pickSurvivor[0] }];
-  if (moves.pickAcquired)
+  }
+  if (moves.pickAcquired) {
     return ['choose_acquired', { chain: moves.pickAcquired[0] }];
-  if (moves.dispose)
+  }
+  if (moves.dispose) {
     return [
       'dispose_stock',
       { sell: moves.dispose.owned, trade: 0 },
     ];
+  }
   const buy = moves.buy?.chains[0];
   return [
     'buy_stock_and_end_turn',
@@ -83,8 +90,9 @@ describe('MCP endpoint', () => {
     });
     await app.listen({ host: '127.0.0.1', port: 0 });
     const address = app.server.address();
-    if (typeof address !== 'object' || !address)
+    if (typeof address !== 'object' || !address) {
       throw new Error('no address');
+    }
     base = `http://127.0.0.1:${address.port}`;
   });
 
@@ -225,8 +233,9 @@ describe('MCP endpoint', () => {
       const message = JSON.parse(
         String((event as unknown as MessageEvent).data),
       ) as AcquireServerMessage;
-      if (message.type === 'state')
+      if (message.type === 'state') {
         hostView = message.view as PlayerView;
+      }
     });
     socket.send(
       JSON.stringify({
@@ -267,7 +276,9 @@ describe('MCP endpoint', () => {
       await vi.waitFor(() => expect(hostView).not.toBeNull());
       const view = hostView as unknown as PlayerView;
       const phase = view.phase;
-      if (!('playerId' in phase)) break;
+      if (!('playerId' in phase)) {
+        break;
+      }
       const client = agents.get(phase.playerId);
       if (!client) {
         const [tool, args] = firstMove(legalMoves(view));

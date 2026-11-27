@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
-  input,
   type OnInit,
   signal,
 } from '@angular/core';
@@ -12,11 +11,11 @@ import {
   RouterLink,
 } from '@angular/router';
 
-import type { GameSummary } from '../../shared/protocol';
+import type { GameSummary } from '../../../shared/protocol';
 
-import { pages } from '../../shared/routes';
-import { Api } from '../services/api';
-import { AuthService } from '../services/auth';
+import { pages } from '../../../shared/routes';
+import { Api } from '../../services/api';
+import { AuthService } from '../../services/auth';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,7 +110,7 @@ import { AuthService } from '../services/auth';
   `,
 })
 export class GameHomePage implements OnInit {
-  readonly gameSlug = input.required<string>();
+  readonly gameSlug = signal('acquire').asReadonly();
   protected readonly busy = signal(false);
   protected readonly error = signal<null | string>(null);
   protected readonly loading = signal(true);
@@ -129,12 +128,12 @@ export class GameHomePage implements OnInit {
   async create(): Promise<void> {
     this.busy.set(true);
     try {
-      const { gameSlug, tableId } = await this.api.createTable(
+      const { tableId, gameSlug } = await this.api.createTable(
         this.gameSlug(),
         { mode: this.mode(), secretHoldings: this.secret() },
       );
       await this.router.navigateByUrl(
-        pages.game.table({ gameSlug, tableId }),
+        pages.game.table({ tableId, gameSlug }),
       );
     } catch (error) {
       this.error.set((error as Error).message);

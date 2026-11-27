@@ -23,7 +23,7 @@ import {
   type ScoreboardState,
   STORAGE_KEY,
   warnings,
-} from './scoreboard-model';
+} from '../helpers/scoreboard-model/scoreboard-model';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -321,7 +321,9 @@ export class ScoreboardPage {
 
   protected bonusOf(id: string): number {
     const results = this.results();
-    if (!results) return 0;
+    if (!results) {
+      return 0;
+    }
     return Object.values(results.bonuses).reduce(
       (sum, paid) => sum + (paid?.[id] ?? 0),
       0,

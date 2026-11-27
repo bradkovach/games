@@ -1,9 +1,9 @@
 import type Database from 'better-sqlite3';
 
 import {
+  type AcquireSettings,
   Game,
   type GameEvent,
-  type GameSettings,
   GameSettingsSchema,
   redactEvent,
 } from 'engine/acquire';
@@ -58,7 +58,7 @@ class AcquireSession implements GameSession {
     players: { id: string; name: string }[],
   ): GameEvent[] {
     return this.persist(() =>
-      this.game.start(settings as GameSettings, players),
+      this.game.start(settings as AcquireSettings, players),
     );
   }
 
@@ -91,14 +91,20 @@ class AcquireSession implements GameSession {
 }
 
 /** Acquire's registration in the game registry. */
-export const acquireModule: GameModule<GameSettings> = {
+export const acquireModule: GameModule<AcquireSettings> = {
+  title: 'Acquire',
+  slug: ACQUIRE_SLUG,
+  //
+  description:
+    'Strategically develop, merge and invest in hotel chains to rev share prices to boost your portfolio.',
+  duration: '45m-60m',
   insertSettings,
   maxPlayers: 6,
   mcp: (app, context) =>
     registerMcp(app, {
+      path: context.path,
       allowedHosts: context.allowedHosts,
       hub: context.hub,
-      path: context.path,
     }),
   migrate,
   minPlayers: 3,
@@ -107,7 +113,5 @@ export const acquireModule: GameModule<GameSettings> = {
   parsePatch: (body) => PatchSchema.parse(body),
   parseSettings: (body) => GameSettingsSchema.parse(body),
   readSettings,
-  slug: ACQUIRE_SLUG,
-  title: 'Acquire',
   updateSettings,
 };

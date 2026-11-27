@@ -104,7 +104,9 @@ export class ChatPanelComponent {
   protected submit(event: Event, box: HTMLInputElement): void {
     event.preventDefault();
     const text = box.value.trim();
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     this.say.emit(text);
     box.value = '';
   }

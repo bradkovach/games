@@ -186,7 +186,9 @@ export class BuyStockComponent {
   protected canBuy(chain: ChainId): boolean {
     const view = this.view();
     const summary = view.chains.find((c) => c.chain === chain);
-    if (!summary) return false;
+    if (!summary) {
+      return false;
+    }
     return (
       this.totalBuys() < MAX_PURCHASE &&
       (this.buys()[chain] ?? 0) < summary.bank &&

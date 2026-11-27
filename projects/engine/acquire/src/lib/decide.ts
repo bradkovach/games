@@ -15,10 +15,10 @@ import {
   unincorporatedGroup,
 } from './rules';
 import {
+  type AcquireSettings,
   type Command,
   CommandSchema,
   type GameEvent,
-  type GameSettings,
   type Phase,
   type PlayerInfo,
 } from './schemas';
@@ -57,7 +57,9 @@ class Emitter {
 
   draw(playerId: string): boolean {
     const pile = remainingTiles(this.state);
-    if (pile.length === 0) return false;
+    if (pile.length === 0) {
+      return false;
+    }
     const tile = pile[Math.floor(this.random() * pile.length)];
     this.emit({ type: 'tileDrawn', playerId, tile });
     return true;
@@ -103,7 +105,7 @@ export function decide(
 
 /** Builds the opening events: setup tiles, turn order, hands. */
 export function startGame(
-  settings: GameSettings,
+  settings: AcquireSettings,
   players: PlayerInfo[],
   random: RandomSource,
 ): GameEvent[] {
@@ -125,7 +127,9 @@ export function startGame(
   const order = seatsFrom(out.state, first);
   out.emit({ type: 'turnOrderSet', order });
   for (const id of order) {
-    for (let i = 0; i < HAND_SIZE; i++) out.draw(id);
+    for (let i = 0; i < HAND_SIZE; i++) {
+      out.draw(id);
+    }
   }
   out.phase({ kind: 'placeTile', playerId: first });
   return out.events;
@@ -179,8 +183,9 @@ function disposeStock(
 ) {
   const { acquired, playerId, queue, survivor } = phase;
   const owned = out.state.stock[playerId][acquired];
-  if (sell + trade > owned)
+  if (sell + trade > owned) {
     fail('You do not own that many shares');
+  }
   if (trade / 2 > out.state.bank[survivor]) {
     fail('Not enough surviving-chain shares to trade for');
   }
@@ -244,19 +249,24 @@ function endTurn(
     (sum, [, count]) => sum + count,
     0,
   );
-  if (total > MAX_PURCHASE) fail('You may buy at most 3 shares');
+  if (total > MAX_PURCHASE) {
+    fail('You may buy at most 3 shares');
+  }
   const active = activeChains(out.state);
   let cost = 0;
   for (const [chain, count] of purchases) {
-    if (!active.includes(chain))
+    if (!active.includes(chain)) {
       fail('That chain is not active');
+    }
     if (out.state.bank[chain] < count) {
       fail('Not enough shares left in the bank');
     }
     cost +=
       count * sharePrice(chain, chainSize(out.state, chain));
   }
-  if (cost > out.state.cash[playerId]) fail('Not enough cash');
+  if (cost > out.state.cash[playerId]) {
+    fail('Not enough cash');
+  }
   if (purchases.length > 0) {
     out.emit({
       type: 'stockPurchased',
@@ -266,7 +276,9 @@ function endTurn(
     });
   }
 
-  if (out.state.endDeclared) return endGame(out);
+  if (out.state.endDeclared) {
+    return endGame(out);
+  }
 
   out.draw(playerId);
   if (command.discardDead) {
@@ -301,12 +313,15 @@ function handle(
   if (phase.kind === 'notStarted' || phase.kind === 'gameOver') {
     fail('The game is not in progress');
   }
-  if (phase.playerId !== playerId) fail('It is not your turn');
+  if (phase.playerId !== playerId) {
+    fail('It is not your turn');
+  }
 
   switch (command.type) {
     case 'chooseAcquired':
-      if (phase.kind !== 'chooseAcquired')
+      if (phase.kind !== 'chooseAcquired') {
         fail('Unexpected command');
+      }
       if (!phase.candidates.includes(command.chain)) {
         fail('That chain cannot be acquired next');
       }
@@ -319,8 +334,9 @@ function handle(
         phase.remaining.filter((c) => c !== command.chain),
       );
     case 'chooseSurvivor': {
-      if (phase.kind !== 'chooseSurvivor')
+      if (phase.kind !== 'chooseSurvivor') {
         fail('Unexpected command');
+      }
       if (!phase.candidates.includes(command.chain)) {
         fail('That chain cannot survive this merger');
       }
@@ -340,15 +356,17 @@ function handle(
       ) {
         fail('You can only declare the end during your turn');
       }
-      if (out.state.endDeclared)
+      if (out.state.endDeclared) {
         fail('The end is already declared');
+      }
       if (!canDeclareEnd(out.state)) {
         fail('The game end conditions are not met');
       }
       return out.emit({ type: 'endDeclared', playerId });
     case 'disposeStock':
-      if (phase.kind !== 'disposeStock')
+      if (phase.kind !== 'disposeStock') {
         fail('Unexpected command');
+      }
       return disposeStock(
         out,
         phase,
@@ -356,11 +374,14 @@ function handle(
         command.trade,
       );
     case 'endTurn':
-      if (phase.kind !== 'buyStock') fail('Place a tile first');
+      if (phase.kind !== 'buyStock') {
+        fail('Place a tile first');
+      }
       return endTurn(out, playerId, command);
     case 'foundChain': {
-      if (phase.kind !== 'foundChain')
+      if (phase.kind !== 'foundChain') {
         fail('Unexpected command');
+      }
       if (!availableChains(out.state).includes(command.chain)) {
         fail('That chain is already on the board');
       }
@@ -379,14 +400,18 @@ function handle(
       return out.phase({ kind: 'buyStock', playerId });
     }
     case 'passPlacement':
-      if (phase.kind !== 'placeTile') fail('Unexpected command');
+      if (phase.kind !== 'placeTile') {
+        fail('Unexpected command');
+      }
       if (hasPlayableTile(out.state, playerId)) {
         fail('You have a playable tile');
       }
       out.emit({ type: 'placementPassed', playerId });
       return out.phase({ kind: 'buyStock', playerId });
     case 'placeTile':
-      if (phase.kind !== 'placeTile') fail('Unexpected command');
+      if (phase.kind !== 'placeTile') {
+        fail('Unexpected command');
+      }
       return placeTile(out, playerId, command.tile);
   }
 }

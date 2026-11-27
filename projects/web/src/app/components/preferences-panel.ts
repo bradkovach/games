@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
 } from '@angular/core';
@@ -30,6 +31,7 @@ import {
     }
   `,
   template: `
+    @let hideNav = nav();
     @if (player()) {
       <label
         ><input
@@ -54,8 +56,8 @@ import {
       ><input
         type="checkbox"
         name="hideNav"
-        [checked]="prefs.hideNav()"
-        (change)="prefs.hideNav.set(!prefs.hideNav())"
+        [checked]="hideNav()"
+        (change)="hideNav.set(!hideNav())"
       />
       Hide the navigation bar</label
     >
@@ -77,7 +79,13 @@ import {
 export class PreferencesPanelComponent {
   /** Show options that only matter to a seated player. */
   readonly player = input(false);
+  readonly prompts = input(false);
   protected readonly prefs = inject(PreferencesService);
+  protected readonly nav = computed(() =>
+    this.prompts()
+      ? this.prefs.hidePromptsNav
+      : this.prefs.hideNav,
+  );
   protected readonly theme = inject(ThemeService);
 
   protected setTheme(event: Event): void {

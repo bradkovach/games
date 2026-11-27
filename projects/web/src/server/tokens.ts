@@ -50,7 +50,9 @@ export function verifyInvite(
   now = Date.now(),
 ): null | string {
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3) {
+    return null;
+  }
   const [gameId, expires, signature] = parts;
   const expected = Buffer.from(
     sign(secret, `${gameId}.${expires}`),

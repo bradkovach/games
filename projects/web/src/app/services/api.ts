@@ -1,6 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 
 import type {
+  DeckCard,
+  DeckSummary,
+} from '../../shared/prompts';
+import type {
   GameSummary,
   HostStatus,
   InviteInfo,
@@ -17,21 +21,62 @@ class UnauthorizedError extends Error {}
 export class Api {
   private readonly auth = inject(AuthService);
 
+  async addCards(
+    deckId: number,
+    type: DeckCard['type'],
+    texts: string[],
+  ): Promise<void> {
+    await this.asHost(
+      routes.api.prompts.decks.deck.cards({
+        id: String(deckId),
+      }),
+      { body: JSON.stringify({ type, texts }), method: 'POST' },
+    );
+  }
+
   avatarsTaken(code: string): Promise<{ taken: string[] }> {
     return this.request(
       `${routes.api.join.avatars()}?code=${encodeURIComponent(code)}`,
     );
   }
 
+  async createDeck(deck: {
+    title: string;
+    attribution: string;
+    prompts: string[];
+    responses: string[];
+  }): Promise<void> {
+    await this.asHost(routes.api.prompts.decks(), {
+      body: JSON.stringify(deck),
+      method: 'POST',
+    });
+  }
+
   /** Creates a table of `gameSlug` with that game's settings. */
   createTable(
     gameSlug: string,
     settings: object,
-  ): Promise<{ gameSlug: string; tableId: string }> {
+  ): Promise<{ tableId: string; gameSlug: string }> {
     return this.asHost(routes.api.games.game({ gameSlug }), {
       body: JSON.stringify(settings),
       method: 'POST',
     });
+  }
+
+  async deckCards(deckId: number): Promise<DeckCard[]> {
+    const { cards } = await this.asHost<{ cards: DeckCard[] }>(
+      routes.api.prompts.decks.deck.cards({
+        id: String(deckId),
+      }),
+    );
+    return cards;
+  }
+
+  async decks(): Promise<DeckSummary[]> {
+    const { decks } = await this.request<{
+      decks: DeckSummary[];
+    }>(routes.api.prompts.decks());
+    return decks;
   }
 
   game(gameSlug: string): Promise<GameSummary> {
@@ -47,7 +92,7 @@ export class Api {
     tableId: string,
   ): Promise<HostStatus> {
     return this.request(
-      routes.api.games.game.table.host({ gameSlug, tableId }),
+      routes.api.games.game.table.host({ tableId, gameSlug }),
     );
   }
 
@@ -56,7 +101,7 @@ export class Api {
     tableId: string,
   ): Promise<InviteInfo> {
     return this.asHost(
-      routes.api.games.game.table.invites({ gameSlug, tableId }),
+      routes.api.games.game.table.invites({ tableId, gameSlug }),
       { method: 'POST' },
     );
   }
@@ -67,12 +112,40 @@ export class Api {
     avatar?: string,
   ): Promise<SeatGrant> {
     return this.request(routes.api.join(), {
-      body: JSON.stringify({ avatar, code, name }),
+      body: JSON.stringify({ name, avatar, code }),
       method: 'POST',
     });
   }
 
+  async patchDeck(
+    id: number,
+    patch: { title?: string; attribution?: string },
+  ): Promise<void> {
+    await this.asHost(
+      routes.api.prompts.decks.deck({ id: String(id) }),
+      { body: JSON.stringify(patch), method: 'PATCH' },
+    );
+  }
+
   /** Seats the signed-in host on this device. */
+  async promptsAdmin(): Promise<boolean> {
+    try {
+      const { admin } = await this.request<{ admin: boolean }>(
+        routes.api.prompts.me(),
+      );
+      return admin;
+    } catch {
+      return false;
+    }
+  }
+
+  async retireCard(id: number, retired: boolean): Promise<void> {
+    await this.asHost(
+      routes.api.prompts.card({ id: String(id) }),
+      { body: JSON.stringify({ retired }), method: 'PATCH' },
+    );
+  }
+
   seatHost(
     gameSlug: string,
     tableId: string,
@@ -80,9 +153,9 @@ export class Api {
     avatar?: string,
   ): Promise<SeatGrant> {
     return this.asHost(
-      routes.api.games.game.table.seat({ gameSlug, tableId }),
+      routes.api.games.game.table.seat({ tableId, gameSlug }),
       {
-        body: JSON.stringify({ avatar, name }),
+        body: JSON.stringify({ name, avatar }),
         method: 'POST',
       },
     );
@@ -93,7 +166,7 @@ export class Api {
     tableId: string,
   ): Promise<void> {
     await this.asHost(
-      routes.api.games.game.table.start({ gameSlug, tableId }),
+      routes.api.games.game.table.start({ tableId, gameSlug }),
       { method: 'POST' },
     );
   }

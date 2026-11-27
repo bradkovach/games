@@ -13,7 +13,7 @@ export const GameSettingsSchema = z.object({
   mode: z.enum(['classic', 'tycoon']).default('classic'),
   secretHoldings: z.boolean().default(false),
 });
-export type GameSettings = z.infer<typeof GameSettingsSchema>;
+export type AcquireSettings = z.infer<typeof GameSettingsSchema>;
 
 export const PlayerInfoSchema = z.object({
   id: PlayerIdSchema,

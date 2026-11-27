@@ -1,7 +1,7 @@
 import type {
+  AcquireSettings,
   GameEvent,
   GameResults,
-  GameSettings,
   Phase,
 } from './schemas';
 import type { TileId } from './tiles';
@@ -58,7 +58,7 @@ export interface PublicView {
   phase: Phase;
   players: PlayerSummary[];
   results?: GameResults;
-  settings: GameSettings;
+  settings: AcquireSettings;
 }
 
 export function playerView(

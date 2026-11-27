@@ -48,11 +48,11 @@ const CHAT_INTERVAL_MS = 2000;
 export const DEFAULT_IDLE_MS = 15 * 60_000;
 
 interface Room {
+  /** `''` while the host has no seat. */
+  hostPlayerId: string;
   chatBudget: Map<string, { at: number; tokens: number }>;
   connections: Set<Connection>;
   game: GameModule;
-  /** `''` while the host has no seat. */
-  hostPlayerId: string;
   row: TableRow;
   seats: SeatRow[];
   session: GameSession;
@@ -84,8 +84,15 @@ export class TableHub {
     private readonly secret: string,
     private readonly publicUrl: string,
     private readonly idleMs = DEFAULT_IDLE_MS,
+    /** Screenshot URLs by game slug. */
+    private readonly screenshots: ReadonlyMap<
+      string,
+      readonly string[]
+    > = new Map(),
   ) {
-    for (const game of games) this.modules.set(game.slug, game);
+    for (const game of games) {
+      this.modules.set(game.slug, game);
+    }
     for (const tableId of store.listTableIds()) {
       this.scheduleCleanup(tableId);
     }
@@ -152,21 +159,21 @@ export class TableHub {
     user: Me,
     slug: string,
     body: unknown,
-  ): { gameSlug: string; tableId: string } {
+  ): { tableId: string; gameSlug: string } {
     const game = this.module(slug);
     const settings = game.parseSettings(body ?? {});
     const tableId = newId();
     this.store.upsertUser(user);
     this.store.transaction(() => {
       this.store.insertTable({
-        created_by: user.id,
-        game_slug: slug,
         id: tableId,
+        game_slug: slug,
+        created_by: user.id,
       });
       game.insertSettings(this.store.db, tableId, settings);
     });
     this.scheduleCleanup(tableId);
-    return { gameSlug: slug, tableId };
+    return { tableId, gameSlug: slug };
   }
 
   /** Cancels pending cleanups (for shutdown). */
@@ -249,7 +256,9 @@ export class TableHub {
 
   hostStatus(tableId: string, userId?: string): HostStatus {
     const row = this.store.getTable(tableId);
-    if (!row) throw new HttpError(404, 'Table not found');
+    if (!row) {
+      throw new HttpError(404, 'Table not found');
+    }
     return { isHost: row.created_by === userId };
   }
 
@@ -267,8 +276,9 @@ export class TableHub {
     }
     const expiresAt = Date.now() + INVITE_TTL_MS;
     let pin = newPin();
-    while (!this.store.setPin(tableId, pin, expiresAt))
+    while (!this.store.setPin(tableId, pin, expiresAt)) {
       pin = newPin();
+    }
     const token = signInvite(this.secret, tableId, expiresAt);
     const url = `${this.publicUrl}/join?t=${encodeURIComponent(token)}`;
     const qrSvg = await QRCode.toString(url, {
@@ -382,22 +392,22 @@ export class TableHub {
     }
     const seatToken = newId(24);
     const seat: SeatRow = {
-      avatar: avatar ?? firstFreeAvatar(taken) ?? '',
-      name,
       player_id: newId(6),
+      table_id: room.row.id,
+      name,
+      avatar: avatar ?? firstFreeAvatar(taken) ?? '',
       // Leaving frees seats, so counting them could repeat an order.
       seat_order:
         Math.max(-1, ...room.seats.map((s) => s.seat_order)) + 1,
-      table_id: room.row.id,
       token_hash: hashToken(seatToken),
     };
     this.store.addSeat(seat);
     room.seats.push(seat);
     return {
-      gameSlug: room.row.game_slug,
       playerId: seat.player_id,
-      seatToken,
       tableId: room.row.id,
+      gameSlug: room.row.game_slug,
+      seatToken,
     };
   }
 
@@ -434,7 +444,7 @@ export class TableHub {
       });
     }
     budget.tokens -= 1;
-    const message: ChatMessage = { at: now, playerId, text };
+    const message: ChatMessage = { playerId, at: now, text };
     this.store.addChat(room.row.id, message);
     connection.send({ type: 'ack', id });
     for (const peer of room.connections) {
@@ -473,20 +483,22 @@ export class TableHub {
     }
     connection.send({ type: 'ack', id });
     for (const peer of room.connections) {
-      if (peer.playerId === seat.player_id) peer.playerId = null;
+      if (peer.playerId === seat.player_id) {
+        peer.playerId = null;
+      }
     }
     this.broadcastLobby(room);
   }
 
   private lobby(room: Room): LobbyInfo {
     return {
-      gameSlug: room.row.game_slug,
-      hostPlayerId: room.hostPlayerId || null,
       id: room.row.id,
+      hostPlayerId: room.hostPlayerId || null,
+      gameSlug: room.row.game_slug,
       players: room.seats.map((s) => ({
-        avatar: s.avatar,
         id: s.player_id,
         name: s.name,
+        avatar: s.avatar,
       })),
       settings: room.settings,
       status: room.row.status,
@@ -495,7 +507,9 @@ export class TableHub {
 
   private module(slug: string): GameModule {
     const game = this.modules.get(slug);
-    if (!game) throw new HttpError(404, 'Unknown game');
+    if (!game) {
+      throw new HttpError(404, 'Unknown game');
+    }
     return game;
   }
 
@@ -504,9 +518,9 @@ export class TableHub {
     room: Room,
     connection: Connection,
     {
-      avatar,
       id,
       name,
+      avatar,
     }: Extract<ActionMessage, { type: 'patchSeat' }>,
   ): void {
     const seat = room.seats.find(
@@ -514,7 +528,9 @@ export class TableHub {
     );
     const error = (message: string) =>
       connection.send({ type: 'error', id, message });
-    if (!seat) return error('Spectators cannot act');
+    if (!seat) {
+      return error('Spectators cannot act');
+    }
     if (avatar === undefined && name === undefined) {
       return error('Nothing to change');
     }
@@ -530,11 +546,15 @@ export class TableHub {
     if (name !== undefined && nameTaken(room, name, seat)) {
       return error(NAME_TAKEN);
     }
-    if (avatar !== undefined) seat.avatar = avatar;
-    if (name !== undefined) seat.name = name;
+    if (avatar !== undefined) {
+      seat.avatar = avatar;
+    }
+    if (name !== undefined) {
+      seat.name = name;
+    }
     this.store.patchSeat(room.row.id, seat.player_id, {
-      avatar,
       name,
+      avatar,
     });
     connection.send({ type: 'ack', id });
     this.broadcastLobby(room);
@@ -556,7 +576,9 @@ export class TableHub {
     action: string,
   ): TableRow {
     const row = this.store.getTable(tableId);
-    if (!row) throw new HttpError(404, 'Table not found');
+    if (!row) {
+      throw new HttpError(404, 'Table not found');
+    }
     if (row.created_by !== userId) {
       throw new HttpError(403, `Only the host can ${action}`);
     }
@@ -565,22 +587,27 @@ export class TableHub {
 
   private resolveInvite(code: string): string {
     const tableId = this.gameForInvite(code);
-    if (!tableId)
+    if (!tableId) {
       throw new HttpError(400, 'Invite is invalid or expired');
+    }
     return tableId;
   }
 
   private room(tableId: string): Room {
     let room = this.rooms.get(tableId);
-    if (room) return room;
+    if (room) {
+      return room;
+    }
     const row = this.store.getTable(tableId);
-    if (!row) throw new HttpError(404, 'Table not found');
+    if (!row) {
+      throw new HttpError(404, 'Table not found');
+    }
     const game = this.module(row.game_slug);
     room = {
+      hostPlayerId: this.store.getHostPlayer(tableId) ?? '',
       chatBudget: new Map(),
       connections: new Set(),
       game,
-      hostPlayerId: this.store.getHostPlayer(tableId) ?? '',
       row,
       seats: this.store.listSeats(tableId),
       session: game.openSession(
@@ -598,7 +625,9 @@ export class TableHub {
     clearTimeout(this.idleTimers.get(tableId));
     const timer = setTimeout(() => {
       this.idleTimers.delete(tableId);
-      if (this.rooms.get(tableId)?.connections.size) return;
+      if (this.rooms.get(tableId)?.connections.size) {
+        return;
+      }
       this.rooms.delete(tableId);
       this.store.deleteTable(tableId);
     }, this.idleMs);
@@ -630,10 +659,15 @@ export class TableHub {
   private summary(game: GameModule): GameSummary {
     const counts = this.store.countByStatus(game.slug);
     return {
+      title: game.title,
+      slug: game.slug,
+      description: game.description ?? '',
+      duration: game.duration,
       inGame: counts.in_game,
       inLobby: counts.in_lobby,
-      slug: game.slug,
-      title: game.title,
+      maxPlayers: game.maxPlayers,
+      minPlayers: game.minPlayers,
+      screenshots: [...(this.screenshots.get(game.slug) ?? [])],
     };
   }
 }

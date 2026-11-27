@@ -22,6 +22,7 @@ import {
   JoinRequestSchema,
   type ServerMessage,
 } from '../shared/protocol';
+import { routes } from '../shared/routes';
 import { acquireModule } from './acquire';
 import {
   authenticate,
@@ -31,16 +32,19 @@ import {
   requireHost,
   type Strategy,
 } from './auth';
-import { loadConfig, type ServerConfig } from './config';
+import {
+  defaultSiteTitle,
+  loadConfig,
+  type ServerConfig,
+} from './config';
+import { createPromptsModule } from './prompts';
+import { findScreenshots } from './screenshots';
 import {
   type Connection,
   HttpError,
   TableHub,
 } from './tables/hub';
 import { TableStore } from './tables/store';
-
-/** Every game this server hosts, by slug. */
-const GAMES: GameModule[] = [acquireModule];
 
 export interface AppOptions {
   /** Built browser bundle to serve statically, if present. */
@@ -57,6 +61,11 @@ export function buildApp(
   options: AppOptions = {},
 ): FastifyInstance {
   const config = options.config ?? loadConfig();
+  /** Every game this server hosts, by slug. */
+  const GAMES: GameModule[] = [
+    acquireModule,
+    createPromptsModule(config),
+  ];
   const app = Fastify({
     logger: options.logger === false ? false : { level: 'info' },
     trustProxy: true,
@@ -71,6 +80,12 @@ export function buildApp(
       config.secret,
       config.publicUrl,
       config.gameIdleMs,
+      findScreenshots(
+        // `ng serve` has no browser dist; it serves `public` as-is.
+        [options.browserDistFolder, 'projects/web/public'],
+        GAMES.map((g) => g.slug),
+        config.publicUrl,
+      ),
     );
     return { hub, store };
   };
@@ -113,6 +128,9 @@ export function buildApp(
   });
 
   app.register(async (scoped) => {
+    scoped.get(routes.api.site(), async () => ({
+      siteTitle: config.siteTitle ?? defaultSiteTitle,
+    }));
     registerAuth(scoped, config);
     const verifyHost = createHostVerifier(config, (user) =>
       services().store.upsertUser(user),
@@ -132,22 +150,28 @@ export function buildApp(
     const base = '/api/games/:gameSlug';
     const table = `${base}/:tableId`;
     const params = (request: FastifyRequest) => {
-      const { gameSlug, tableId } = request.params as {
-        gameSlug: string;
+      const { tableId, gameSlug } = request.params as {
         tableId?: string;
+        gameSlug: string;
       };
-      if (tableId) services().hub.assertSlug(tableId, gameSlug);
-      return { gameSlug, tableId: tableId ?? '' };
+      if (tableId) {
+        services().hub.assertSlug(tableId, gameSlug);
+      }
+      return { tableId: tableId ?? '', gameSlug };
     };
 
-    scoped.get('/api/games', async () => services().hub.games());
+    scoped.get('/api/games', async () => {
+      return services().hub.games();
+    });
 
     scoped.get(base, async (request) => {
       const { gameSlug } = params(request);
       const summary = services()
         .hub.games()
         .find((g) => g.slug === gameSlug);
-      if (!summary) throw new HttpError(404, 'Unknown game');
+      if (!summary) {
+        throw new HttpError(404, 'Unknown game');
+      }
       return summary;
     });
 
@@ -168,7 +192,7 @@ export function buildApp(
       table,
       { preHandler: auth('host') },
       async (request) => {
-        const { gameSlug, tableId } = params(request);
+        const { tableId, gameSlug } = params(request);
         return services().hub.patchTable(
           tableId,
           gameSlug,
@@ -209,7 +233,7 @@ export function buildApp(
       { preHandler: auth('host') },
       async (request) => {
         const { tableId } = params(request);
-        const { avatar, name } = HostSeatSchema.parse(
+        const { name, avatar } = HostSeatSchema.parse(
           request.body,
         );
         return services().hub.seatHost(
@@ -259,10 +283,14 @@ export function buildApp(
     });
 
     for (const game of GAMES) {
+      game.routes?.(scoped, {
+        db: () => services().store.db,
+        host: auth('host'),
+      });
       game.mcp?.(scoped, {
+        path: `/mcp/${game.slug}`,
         allowedHosts: config.allowedHosts,
         hub: () => services().hub,
-        path: `/mcp/${game.slug}`,
       });
     }
 
@@ -270,9 +298,9 @@ export function buildApp(
       '/ws/:gameSlug/:tableId',
       { websocket: true },
       (socket, request) => {
-        const { gameSlug, tableId } = request.params as {
-          gameSlug: string;
+        const { tableId, gameSlug } = request.params as {
           tableId: string;
+          gameSlug: string;
         };
         handleSocket(socket, gameSlug, tableId, services().hub);
       },
@@ -344,22 +372,27 @@ function handleSocket(
     }
     const message = parsed.data;
     if (message.type === 'hello') {
-      if (connection) return;
+      if (connection) {
+        return;
+      }
       let playerId: null | string = null;
       if (message.seatToken) {
         const seat = hub.authenticateSeat(
           gameId,
           message.seatToken,
         );
-        if (!seat) return socket.close(4401, 'Invalid seat');
+        if (!seat) {
+          return socket.close(4401, 'Invalid seat');
+        }
         playerId = seat.player_id;
       }
       connection = { playerId, send };
       disconnect = hub.connect(gameId, connection);
       return;
     }
-    if (!connection)
+    if (!connection) {
       return socket.close(4401, 'Say hello first');
+    }
     hub.handle(gameId, connection, message);
   });
 

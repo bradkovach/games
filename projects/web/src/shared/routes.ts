@@ -31,6 +31,23 @@ export const routes = createRouting({
         ...segment`/join`,
         children: { avatars: segment`/avatars` },
       },
+      prompts: {
+        ...segment`/prompts`,
+        children: {
+          card: segment`/cards/${string('id')}`,
+          decks: {
+            ...segment`/decks`,
+            children: {
+              deck: {
+                ...segment`/${string('id')}`,
+                children: { cards: segment`/cards` },
+              },
+            },
+          },
+          me: segment`/me`,
+        },
+      },
+      site: segment`/site`,
     },
   },
   mcp: segment`/mcp/${string('gameSlug')}`,
@@ -42,6 +59,7 @@ export const pages = createRouting({
   game: {
     ...segment`/${string('gameSlug')}`,
     children: {
+      admin: segment`/admin`,
       scoreboard: segment`/scoreboard`,
       table: {
         ...segment`/${string('tableId')}`,

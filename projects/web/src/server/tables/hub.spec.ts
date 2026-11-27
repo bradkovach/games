@@ -166,8 +166,9 @@ describe('TableHub', () => {
         .flatMap((m) => (m.type === 'state' ? m.events : []))
         .filter((e) => e.type === 'tileDrawn');
     for (const e of draws(guest)) {
-      if (e.playerId === a.playerId)
+      if (e.playerId === a.playerId) {
         expect(e.tile).toBeUndefined();
+      }
     }
     expect(draws(spectator).every((e) => !e.tile)).toBe(true);
     expect('me' in spectator.lastView()).toBe(false);

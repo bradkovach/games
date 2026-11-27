@@ -1,0 +1,9 @@
+/* Solution-style config so the editor's TS server finds the app and spec projects for files under projects/web. */
+{
+  "extends": "../../tsconfig.json",
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.spec.json" }
+  ]
+}

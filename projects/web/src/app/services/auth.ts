@@ -59,9 +59,13 @@ export class AuthService {
   }
 
   private async start(): Promise<void> {
-    if (!this.browser) return;
+    if (!this.browser) {
+      return;
+    }
     const response = await fetch('/api/config');
-    if (!response.ok) return;
+    if (!response.ok) {
+      return;
+    }
     const config = (await response.json()) as {
       clientId: string;
       issuer: string;

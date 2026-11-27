@@ -326,14 +326,20 @@ export function stockMedals(
   const result: Partial<Record<ChainId, Record<string, Medal>>> =
     {};
   for (const { active, chain } of chains) {
-    if (!active) continue;
+    if (!active) {
+      continue;
+    }
     const counts = players.map((p) => p.stock?.[chain] ?? 0);
     const medals: Record<string, Medal> = {};
     players.forEach((player, i) => {
       const count = counts[i];
-      if (count <= 0) return;
+      if (count <= 0) {
+        return;
+      }
       const rank = 1 + counts.filter((c) => c > count).length;
-      if (rank <= positions) medals[player.id] = rank as Medal;
+      if (rank <= positions) {
+        medals[player.id] = rank as Medal;
+      }
     });
     result[chain] = medals;
   }

@@ -141,14 +141,26 @@ export class BoardComponent {
         const tile = tileId(col, row);
         const value = board[tile];
         const classes = ['cell'];
-        if (value !== undefined) classes.push('placed');
-        if (value) classes.push('chain', `chain-${value}`);
-        if (hand.has(tile)) classes.push('mine');
-        if (selectable.has(tile)) classes.push('selectable');
-        if (tile === last) classes.push('last');
+        if (value !== undefined) {
+          classes.push('placed');
+        }
+        if (value) {
+          classes.push('chain', `chain-${value}`);
+        }
+        if (hand.has(tile)) {
+          classes.push('mine');
+        }
+        if (selectable.has(tile)) {
+          classes.push('selectable');
+        }
+        if (tile === last) {
+          classes.push('last');
+        }
         const name = `${tile}${value ? ` ${CHAIN_NAMES[value]}` : value === null ? ' placed' : ''}`;
         const hint = hints[tile];
-        if (hint) classes.push('hinted');
+        if (hint) {
+          classes.push('hinted');
+        }
         cells.push({
           classes: classes.join(' '),
           color: value ? `var(--${value})` : null,

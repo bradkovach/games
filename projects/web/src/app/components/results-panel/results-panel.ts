@@ -259,7 +259,9 @@ export class ResultsPanelComponent {
   protected toggle(id: string): void {
     this.expanded.update((open) => {
       const next = new Set(open);
-      if (!next.delete(id)) next.add(id);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
       return next;
     });
   }

@@ -1,7 +1,8 @@
 {
   "exports": {
     ".": "./src/public-api.ts",
-    "./acquire": "./acquire/src/public-api.ts"
+    "./acquire": "./acquire/src/public-api.ts",
+    "./game-of-prompts": "./game-of-prompts/src/public-api.ts"
   },
   "name": "engine",
   "version": "0.0.1",

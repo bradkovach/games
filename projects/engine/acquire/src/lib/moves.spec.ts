@@ -12,8 +12,9 @@ function line(
   to: number,
 ) {
   const board: Record<string, ChainId> = {};
-  for (let col = from; col <= to; col++)
+  for (let col = from; col <= to; col++) {
     board[`${col}${row}`] = chain;
+  }
   return board;
 }
 

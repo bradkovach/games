@@ -1,10 +1,17 @@
 import type Database from 'better-sqlite3';
-import type { FastifyInstance } from 'fastify';
+import type {
+  FastifyInstance,
+  preHandlerAsyncHookHandler,
+} from 'fastify';
 
 import type { TableHub } from './hub';
 
 /** What a game contributes to the shared table machinery. */
 export interface GameModule<S = unknown> {
+  readonly title: string;
+  readonly slug: string;
+  readonly description: string;
+  readonly duration: string;
   /** Writes the extension row for a newly inserted table. */
   insertSettings(
     db: Database.Database,
@@ -12,11 +19,11 @@ export interface GameModule<S = unknown> {
     settings: S,
   ): void;
   readonly maxPlayers: number;
+
   /** Registers the game's agent (MCP) endpoint, if it has one. */
   mcp?(app: FastifyInstance, context: McpContext): void;
   /** Creates the game's own tables (`<slug>_...`). */
   migrate(db: Database.Database): void;
-
   readonly minPlayers: number;
   /** Loads the table's live game, replaying its stored events. */
   openSession(
@@ -30,8 +37,8 @@ export interface GameModule<S = unknown> {
   parseSettings(body: unknown): S;
   /** The game's extension row for `tables`. */
   readSettings(db: Database.Database, tableId: string): S;
-  readonly slug: string;
-  readonly title: string;
+  /** Registers extra HTTP routes (e.g. deck management). */
+  routes?(app: FastifyInstance, context: RouteContext): void;
   updateSettings(
     db: Database.Database,
     tableId: string,
@@ -61,8 +68,14 @@ export interface GameSession {
 }
 
 export interface McpContext {
-  allowedHosts: string[];
-  hub: () => TableHub;
   /** Where to mount it, e.g. `/mcp/acquire`. */
   path: string;
+  allowedHosts: string[];
+  hub: () => TableHub;
+}
+
+export interface RouteContext {
+  db: () => Database.Database;
+  /** preHandler requiring a signed-in host. */
+  host: preHandlerAsyncHookHandler;
 }

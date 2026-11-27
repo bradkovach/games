@@ -131,7 +131,9 @@ export class ActionPanelComponent {
   );
   protected readonly myPhase = computed(() => {
     const view = this.view();
-    if (!view) return null;
+    if (!view) {
+      return null;
+    }
     const { phase } = view;
     return 'playerId' in phase && phase.playerId === view.me.id
       ? phase
@@ -145,7 +147,9 @@ export class ActionPanelComponent {
     (): 'endTurn' | 'passPlacement' | null => {
       const view = this.view();
       const phase = this.myPhase();
-      if (!view || !phase) return null;
+      if (!view || !phase) {
+        return null;
+      }
       if (phase.kind === 'placeTile' && !this.hasPlayable()) {
         return 'passPlacement';
       }
@@ -199,7 +203,9 @@ export class ActionPanelComponent {
    */
   protected readonly decisionKey = computed(() => {
     const phase = this.myPhase();
-    if (!phase) return '';
+    if (!phase) {
+      return '';
+    }
     return 'acquired' in phase
       ? `${phase.kind}:${phase.acquired}`
       : phase.kind;
@@ -212,7 +218,9 @@ export class ActionPanelComponent {
   });
   protected readonly waitingOn = computed(() => {
     const phase = this.client.view()?.phase;
-    if (!phase || !('playerId' in phase)) return null;
+    if (!phase || !('playerId' in phase)) {
+      return null;
+    }
     return {
       avatar: this.client.avatars().get(phase.playerId),
       name:
@@ -249,7 +257,9 @@ export class ActionPanelComponent {
             discardDead: true,
             purchases: {},
           });
-        } else this.client.send({ type: 'passPlacement' });
+        } else {
+          this.client.send({ type: 'passPlacement' });
+        }
       }, AUTO_END_DELAY_MS);
       onCleanup(() => clearTimeout(timer));
     });

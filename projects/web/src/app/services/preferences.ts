@@ -9,15 +9,22 @@ import {
 } from '@angular/core';
 
 const KEYS = {
+  accessibleSlots: 'acquire.accessibleSlots',
   autoEndTurn: 'acquire.autoEndTurn',
   collapsed: 'acquire.collapsed',
   hideBoard: 'acquire.hideBoard',
   hideNav: 'acquire.hideNav',
+  hidePromptsNav: 'prompts.hideNav',
 } as const;
 
 /** Per-browser preferences; never sent to the server. */
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
+  /** Prompts: fill blanks from dropdowns instead of dragging. */
+  readonly accessibleSlots = this.flag(
+    KEYS.accessibleSlots,
+    false,
+  );
   /** End the turn automatically when there is nothing to do. */
   readonly autoEndTurn = this.flag(KEYS.autoEndTurn, true);
   /** Panels the player has collapsed, by panel key. */
@@ -28,6 +35,10 @@ export class PreferencesService {
   readonly hideBoard = this.flag(KEYS.hideBoard, false);
   /** Hide the site navigation bar on game screens. */
   readonly hideNav = this.flag(KEYS.hideNav, false);
+  readonly hidePromptsNav = this.flag(
+    KEYS.hidePromptsNav,
+    false,
+  );
   // Field initializers run in sorted (not dependency) order, so each
   // one checks the platform itself.
   private readonly browser = inBrowser();
@@ -35,7 +46,9 @@ export class PreferencesService {
   constructor() {
     effect(() => {
       const value = JSON.stringify(this.collapsed());
-      if (this.browser) write(KEYS.collapsed, value);
+      if (this.browser) {
+        write(KEYS.collapsed, value);
+      }
     });
   }
 
@@ -58,13 +71,17 @@ export class PreferencesService {
     );
     effect(() => {
       const next = value();
-      if (browser) write(key, String(next));
+      if (browser) {
+        write(key, String(next));
+      }
     });
     return value;
   }
 
   private readCollapsed(): Record<string, boolean> {
-    if (!inBrowser()) return {};
+    if (!inBrowser()) {
+      return {};
+    }
     try {
       const parsed: unknown = JSON.parse(
         read(KEYS.collapsed) ?? '{}',

@@ -77,11 +77,19 @@ export function renderBoard(view: PlayerView): string {
     const cells = Array.from({ length: COLUMNS }, (_, c) => {
       const tile = tileId(c, r);
       const owner = view.board[tile];
-      if (owner) return CHAIN_ABBRS[owner];
-      if (owner === null) return '##';
+      if (owner) {
+        return CHAIN_ABBRS[owner];
+      }
+      if (owner === null) {
+        return '##';
+      }
       const status = hand.get(tile);
-      if (status === 'playable') return '++';
-      if (status) return 'xx';
+      if (status === 'playable') {
+        return '++';
+      }
+      if (status) {
+        return 'xx';
+      }
       return '..';
     });
     return `${letter}  ${cells.map((c) => c.padStart(3)).join('')}`;
@@ -257,7 +265,9 @@ export function renderSnapshot(snapshot: Snapshot): string {
       );
     }
     const merger = mergerNote(view);
-    if (merger) out.push(merger);
+    if (merger) {
+      out.push(merger);
+    }
     out.push('');
     out.push('## Players (turn order)');
     for (const p of view.players) {
@@ -321,9 +331,13 @@ function chainStatus(
     if (phase.remaining.includes(c.chain)) {
       return `acquired next by ${chainName(phase.survivor)}`;
     }
-    if (c.chain === phase.survivor) return 'surviving merger';
+    if (c.chain === phase.survivor) {
+      return 'surviving merger';
+    }
   }
-  if (!c.active) return 'not on the board';
+  if (!c.active) {
+    return 'not on the board';
+  }
   return c.safe ? 'safe' : '';
 }
 
@@ -356,7 +370,9 @@ function describePhase(
 
 function mergerNote(view: PlayerView): null | string {
   const { phase } = view;
-  if (phase.kind !== 'disposeStock') return null;
+  if (phase.kind !== 'disposeStock') {
+    return null;
+  }
   const size = mergedSize(view, phase);
   const now =
     view.chains.find((c) => c.chain === phase.survivor)?.price ??

@@ -1,3 +1,6 @@
+import type { AcquireSettings } from 'engine/acquire';
+import type { GameSettings } from 'engine/game-of-prompts';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +20,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import type { InviteInfo } from '../../shared/protocol';
 
+import { PROMPTS_SLUG } from '../../shared/prompts';
 import { pages } from '../../shared/routes';
 import { AvatarPickerComponent } from '../components/avatar-picker';
 import { ChatPanelComponent } from '../components/chat-panel/chat-panel';
@@ -79,19 +83,7 @@ const INVITE_MARGIN_MS = 60_000;
         <div>
           <section class="panel">
             <h2>Lobby</h2>
-            <p class="muted">
-              {{
-                lobby.settings.mode === 'tycoon'
-                  ? 'Tycoon'
-                  : 'Classic'
-              }}
-              mode
-              {{
-                lobby.settings.secretHoldings
-                  ? '· secret holdings'
-                  : ''
-              }}
-            </p>
+            <p class="muted">{{ summary(lobby) }}</p>
             @if (lobby.players.length === 0) {
               <p class="muted">Nobody has joined yet.</p>
             }
@@ -116,15 +108,19 @@ const INVITE_MARGIN_MS = 60_000;
                 <button
                   type="button"
                   class="start"
-                  [disabled]="lobby.players.length < 2 || busy()"
+                  [disabled]="
+                    lobby.players.length < minPlayers() || busy()
+                  "
                   (click)="start()"
                 >
                   Start game
                 </button>
                 <span class="muted">
                   {{
-                    lobby.players.length < 2
-                      ? 'Needs at least 2 players.'
+                    lobby.players.length < minPlayers()
+                      ? 'Needs at least ' +
+                        minPlayers() +
+                        ' players.'
                       : client.you()
                         ? 'You will play on this device.'
                         : 'This device will show the board.'
@@ -289,6 +285,9 @@ export class LobbyPage implements OnInit {
   protected readonly invite = signal<InviteInfo | null>(null);
   protected readonly inviteError = signal<null | string>(null);
   protected readonly isHost = signal(false);
+  protected readonly minPlayers = computed(() =>
+    this.gameSlug() === PROMPTS_SLUG ? 3 : 2,
+  );
   protected readonly myAvatar = computed(
     () =>
       this.client
@@ -342,7 +341,9 @@ export class LobbyPage implements OnInit {
 
   constructor() {
     effect(() => {
-      if (!this.client.started()) return;
+      if (!this.client.started()) {
+        return;
+      }
       clearTimeout(this.renewTimer);
       const ids = {
         gameSlug: this.gameSlug(),
@@ -357,7 +358,9 @@ export class LobbyPage implements OnInit {
     });
     // A seat removed elsewhere leaves a dead token behind.
     effect(() => {
-      if (this.client.error() !== 'Invalid seat') return;
+      if (this.client.error() !== 'Invalid seat') {
+        return;
+      }
       clearSeat(this.tableId());
       this.client.reconnect(true);
     });
@@ -376,20 +379,24 @@ export class LobbyPage implements OnInit {
     ]);
     this.hostName.set(this.auth.me()?.name ?? '');
     this.isHost.set(status.isHost);
-    if (status.isHost) await this.renewInvite();
+    if (status.isHost) {
+      await this.renewInvite();
+    }
   }
 
   protected leave(): void {
-    if (globalThis.confirm?.('Leave this game?') === false)
+    if (globalThis.confirm?.('Leave this game?') === false) {
       return;
+    }
     this.client.leave();
   }
 
   protected rename(event: Event, name: string): void {
     event.preventDefault();
     const trimmed = name.trim();
-    if (trimmed && trimmed !== this.myName())
+    if (trimmed && trimmed !== this.myName()) {
       this.client.patchSeat({ name: trimmed });
+    }
   }
 
   protected async start(): Promise<void> {
@@ -402,6 +409,23 @@ export class LobbyPage implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  protected summary(lobby: { settings: unknown }): string {
+    if (this.gameSlug() === PROMPTS_SLUG) {
+      const s = lobby.settings as GameSettings;
+      return [
+        `First to ${s.winScore}`,
+        `${s.handSize} cards in hand`,
+        s.rando ? 'Rando plays' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    const s = lobby.settings as AcquireSettings;
+    return `${s.mode === 'tycoon' ? 'Tycoon' : 'Classic'} mode${
+      s.secretHoldings ? ' · secret holdings' : ''
+    }`;
   }
 
   protected async takeSeat(
@@ -429,7 +453,9 @@ export class LobbyPage implements OnInit {
 
   /** Keeps a fresh invite on screen until the game starts. */
   private async renewInvite(): Promise<void> {
-    if (this.client.started()) return;
+    if (this.client.started()) {
+      return;
+    }
     try {
       const info = await this.api.invite(
         this.gameSlug(),

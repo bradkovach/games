@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
+import { name } from '../../../../package.json';
+
 export interface ServerConfig {
   /** Host names Angular SSR may render for (SSRF guard). */
   allowedHosts: string[];
@@ -10,9 +12,16 @@ export interface ServerConfig {
     clientId: string;
     issuer: string;
   };
+  /** Ids (OIDC `sub`) or emails allowed to manage prompt decks. */
+  promptsAdmins?: string[];
+  /** Display name of the prompts game. */
+  promptsTitle?: string;
   publicUrl: string;
   secret: string;
+  siteTitle?: string;
 }
+
+export const defaultSiteTitle = name;
 
 export function loadConfig(): ServerConfig {
   // Blank values (e.g. `KEY=` in compose) count as unset.
@@ -40,8 +49,14 @@ export function loadConfig(): ServerConfig {
       clientId: env('OIDC_CLIENT_ID', 'acquire'),
       issuer: env('OIDC_ISSUER', 'http://localhost:5556/dex'),
     },
+    promptsAdmins: (process.env['PROMPTS_ADMINS'] ?? '')
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean),
+    promptsTitle: env('GAME_PROMPTS_TITLE', 'Game of Prompts'),
     publicUrl,
     secret: secret ?? randomBytes(32).toString('hex'),
+    siteTitle: env('SITE_TITLE', defaultSiteTitle),
   };
 }
 

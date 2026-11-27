@@ -83,13 +83,18 @@ export function createAgentServer(
 
   const status = (seat: AgentSeat): Status => {
     const { lobby, view } = seat;
-    if (view?.phase.kind === 'gameOver') return 'game_over';
-    if (view && legalMoves(view).myTurn) return 'your_turn';
+    if (view?.phase.kind === 'gameOver') {
+      return 'game_over';
+    }
+    if (view && legalMoves(view).myTurn) {
+      return 'your_turn';
+    }
     if (
       lobby?.status !== 'in_game' &&
       lobby?.status !== 'finished'
-    )
+    ) {
       return 'lobby';
+    }
     return 'waiting';
   };
 
@@ -336,8 +341,9 @@ export function createAgentServer(
         const row = hub.exists(gameId, ACQUIRE_SLUG)
           ? hub.authenticateSeat(gameId, seatToken)
           : null;
-        if (!row)
+        if (!row) {
           return fail('That game or seat token is not valid.');
+        }
         seated(new AgentSeat(hub, gameId, row.player_id));
         return report(session.seat!, {
           prefix: 'Seat resumed.',
@@ -526,9 +532,13 @@ export function createAgentServer(
         purchases: Partial<Record<ChainId, number>>;
       }) => {
         const declared = command({ type: 'declareEnd' });
-        if (declared.isError) return declared;
+        if (declared.isError) {
+          return declared;
+        }
         const phase = session.seat?.view?.phase;
-        if (phase?.kind !== 'buyStock') return declared;
+        if (phase?.kind !== 'buyStock') {
+          return declared;
+        }
         return command({
           type: 'endTurn',
           discardDead,
@@ -579,7 +589,9 @@ export function inviteCode(invite: string): string {
   const trimmed = invite.trim();
   try {
     const token = new URL(trimmed).searchParams.get('t');
-    if (token) return token;
+    if (token) {
+      return token;
+    }
   } catch {
     // Not a URL: a PIN or a raw token.
   }
@@ -589,7 +601,9 @@ export function inviteCode(invite: string): string {
 /** Explains a rejection caused by acting out of turn. */
 function rejectionHint(seat: AgentSeat): string {
   const view = seat.view;
-  if (!view) return '';
+  if (!view) {
+    return '';
+  }
   const { phase } = view;
   if (!('playerId' in phase) || phase.playerId === view.me.id) {
     return '';
@@ -602,7 +616,9 @@ function rejectionHint(seat: AgentSeat): string {
 
 function resolveAvatar(value: string): string | undefined {
   const trimmed = value.trim().replace(/\uFE0F/g, '');
-  if (isAvatar(trimmed)) return trimmed;
+  if (isAvatar(trimmed)) {
+    return trimmed;
+  }
   return AVATARS.find(
     (a) => a.name.toLowerCase() === trimmed.toLowerCase(),
   )?.glyph;

@@ -8,8 +8,9 @@ export function withAuth(
   token: null | string,
 ): RequestInit {
   const headers = new Headers(init?.headers);
-  if (init?.body)
+  if (init?.body) {
     headers.set('content-type', 'application/json');
+  }
   const preset =
     headers.has('authorization') || headers.has('x-seat-token');
   if (token && !preset) {

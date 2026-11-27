@@ -40,8 +40,9 @@ function line(
   to: number,
 ) {
   const board: Record<string, ChainId> = {};
-  for (let col = from; col <= to; col++)
+  for (let col = from; col <= to; col++) {
     board[`${col}${row}`] = chain;
+  }
   return board;
 }
 
@@ -73,7 +74,9 @@ function run(
   command: CommandInput,
 ): GameState {
   const result = attempt(state, playerId, command);
-  if (!result.ok) throw new Error(result.error);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
   return result.events.reduce(apply, state);
 }
 
@@ -104,7 +107,9 @@ describe('startGame', () => {
       PLAYERS,
     );
     const first = game.state.phase;
-    if (first.kind !== 'placeTile') throw new Error('bad phase');
+    if (first.kind !== 'placeTile') {
+      throw new Error('bad phase');
+    }
     const hand = game.playerView(first.playerId).me.hand;
     const tile = hand.find((t) => t.status === 'playable')!.tile;
     game.dispatch(first.playerId, { type: 'placeTile', tile });

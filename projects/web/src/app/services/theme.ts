@@ -41,7 +41,9 @@ export class ThemeService {
       } else {
         root.setAttribute('data-theme', preference);
       }
-      if (!this.browser) return;
+      if (!this.browser) {
+        return;
+      }
       try {
         if (preference === 'system') {
           localStorage.removeItem(THEME_STORAGE_KEY);

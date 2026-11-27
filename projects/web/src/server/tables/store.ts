@@ -9,20 +9,20 @@ import type {
 import type { GameModule } from './types';
 
 export interface SeatRow {
+  player_id: string;
+  table_id: string;
+  name: string;
   /** `''` when the seat has no avatar. */
   avatar: string;
-  name: string;
-  player_id: string;
   seat_order: number;
-  table_id: string;
   token_hash: string;
 }
 
 export interface TableRow {
+  id: string;
+  game_slug: string;
   created_at: number;
   created_by: string;
-  game_slug: string;
-  id: string;
   status: TableStatus;
 }
 
@@ -107,8 +107,9 @@ export class TableStore {
         ? ':memory:'
         : join(dataDir, 'acquire.db');
     try {
-      if (dataDir !== ':memory:')
+      if (dataDir !== ':memory:') {
         mkdirSync(dataDir, { recursive: true });
+      }
       this.db = new Database(file);
     } catch (error) {
       throw new Error(
@@ -132,7 +133,9 @@ export class TableStore {
       );
     }
     this.db.exec(SCHEMA);
-    for (const game of games) game.migrate(this.db);
+    for (const game of games) {
+      game.migrate(this.db);
+    }
   }
 
   addChat(tableId: string, message: ChatMessage): void {
@@ -153,10 +156,10 @@ export class TableStore {
             @name, @seat_order, @token_hash)`,
         )
         .run({
-          name: seat.name,
           player_id: seat.player_id,
-          seat_order: seat.seat_order,
           table_id: seat.table_id,
+          name: seat.name,
+          seat_order: seat.seat_order,
           token_hash: seat.token_hash,
         });
       if (seat.avatar) {
@@ -193,7 +196,9 @@ export class TableStore {
           WHERE game_slug = ? GROUP BY status`,
       )
       .all(slug) as { n: number; status: TableStatus }[];
-    for (const row of rows) counts[row.status] = row.n;
+    for (const row of rows) {
+      counts[row.status] = row.n;
+    }
     return counts;
   }
 
@@ -286,7 +291,7 @@ export class TableStore {
   patchSeat(
     tableId: string,
     playerId: string,
-    patch: { avatar?: string; name?: string },
+    patch: { name?: string; avatar?: string },
   ): void {
     this.db.transaction(() => {
       if (patch.name !== undefined) {
@@ -362,9 +367,9 @@ export class TableStore {
   }
 
   upsertUser(user: {
-    email?: string;
     id: string;
     name: string;
+    email?: string;
   }): void {
     this.db.transaction(() => {
       this.db

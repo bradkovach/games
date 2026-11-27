@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { GameEvent, GameSettings } from 'engine/acquire';
+import type { AcquireSettings, GameEvent } from 'engine/acquire';
 
 /** Acquire's extension of the shared `tables` table, plus its log. */
 const SCHEMA = `
@@ -17,7 +17,7 @@ const SCHEMA = `
 `;
 
 interface SettingsRow {
-  mode: GameSettings['mode'];
+  mode: AcquireSettings['mode'];
   secret_holdings: number;
 }
 
@@ -41,7 +41,7 @@ export function appendEvents(
 export function insertSettings(
   db: Database.Database,
   tableId: string,
-  settings: GameSettings,
+  settings: AcquireSettings,
 ): void {
   db.prepare(
     `INSERT INTO acquire_tables (table_id, mode, secret_holdings)
@@ -75,7 +75,7 @@ export function migrate(db: Database.Database): void {
 export function readSettings(
   db: Database.Database,
   tableId: string,
-): GameSettings {
+): AcquireSettings {
   const row = db
     .prepare(
       `SELECT a.mode, a.secret_holdings FROM tables t
@@ -83,7 +83,9 @@ export function readSettings(
         WHERE t.id = ?`,
     )
     .get(tableId) as SettingsRow | undefined;
-  if (!row) throw new Error('Table not found');
+  if (!row) {
+    throw new Error('Table not found');
+  }
   return {
     mode: row.mode,
     secretHoldings: row.secret_holdings === 1,
@@ -93,7 +95,7 @@ export function readSettings(
 export function updateSettings(
   db: Database.Database,
   tableId: string,
-  patch: Partial<GameSettings>,
+  patch: Partial<AcquireSettings>,
 ): void {
   const next = { ...readSettings(db, tableId), ...patch };
   db.prepare(

@@ -1,5 +1,5 @@
 {
-  "name": "acquire",
+  "name": "@bradkovach/games",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -13,11 +13,13 @@
     "format:check": "prettier --check .",
     "serve:ssr:web": "node dist/web/server/server.mjs",
     "dex": "docker compose up dex -d",
-    "ui:check": "node tools/ui-check.mjs"
+    "ui:check": "node tools/ui-check.mjs",
+    "screenshots": "node tools/screenshots.mjs"
   },
   "private": true,
   "packageManager": "npm@11.12.1",
   "dependencies": {
+    "@angular/cdk": "^22.3.0",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
@@ -57,6 +59,7 @@
     "jsdom": "^28.0.0",
     "playwright-core": "^1.65.1",
     "prettier": "^3.8.1",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.62.1",
     "vitest": "^4.0.8"

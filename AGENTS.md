@@ -12,6 +12,8 @@ Angular 22 workspace for a digital Acquire board game. See
   `/mcp/<slug>` for AI players. Games register as `GameModule`s
   (`server/tables`, `server/acquire`); URLs are in
   `src/shared/routes.ts`. The DB has no nullable columns.
+- `projects/engine/game-of-prompts`: engine for the `prompts` game
+  (server in `server/prompts`; see README "Game of Prompts").
 - `tools`: scripts for testing the running app (see below).
 
 ## Commands
@@ -33,17 +35,23 @@ npm run ui:check                  # after npm run build
   order, not the order you wrote them: never make one field's
   initializer depend on another field.
 - Component CSS can't contain `//` comments.
-- Preferences are per browser (localStorage keys `acquire.*`) via
-  `PreferencesService`; they are never sent to the server.
+- Preferences are per browser via `PreferencesService`; they
+  are never sent to the server. Game-specific navigation uses
+  `acquire.hideNav` and `prompts.hideNav`.
 
 ## Testing tools
 
 - `tools/ui-check.mjs` (`npm run ui:check`): starts the built server
   on a throwaway database and checks the player screen in headless
   Chrome (system Chrome via `playwright-core`; set `CHROME_PATH` if
-  needed). Extend it when changing frame layout, preferences or the
+  needed). `tools/prompts-check.mjs` does the same for prompts.
+  Extend it when changing frame layout, preferences or the
   action panel. It also fast-forwards a game to a dispose-stock
   decision and screenshots it. Screenshots go to `/tmp/acquire-ui-check`.
+- `tools/screenshots.mjs` (`npm run screenshots`, after a build):
+  plays bot games and writes the home page images to
+  `projects/web/public/screenshots/<slug>/`, which the server
+  scans at startup (`server/screenshots.ts`).
 - `tools/dev.mjs` (`npm start`): `ng serve web` plus a preflight
   check and health check of the dev WebSocket listener (port 4001).
 - `tools/seed.mjs`: `seedGame`, `runBot`, `startGame`, `connect` for

@@ -61,7 +61,9 @@ export function legalMoves(view: PlayerView): LegalMoves {
     myTurn,
     phase: phase.kind,
   };
-  if (!myTurn) return moves;
+  if (!myTurn) {
+    return moves;
+  }
   const chain = (id: ChainId) =>
     view.chains.find((c) => c.chain === id)!;
 
@@ -126,8 +128,11 @@ function describePlay(view: PlayerView, tile: TileId): TilePlay {
   let loose = false;
   for (const next of neighbors(tile)) {
     const owner = view.board[next];
-    if (owner) touched.add(owner);
-    else if (owner === null) loose = true;
+    if (owner) {
+      touched.add(owner);
+    } else if (owner === null) {
+      loose = true;
+    }
   }
   const chains = CHAINS.filter((c) => touched.has(c));
   const effect =

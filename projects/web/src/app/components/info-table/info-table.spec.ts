@@ -117,8 +117,12 @@ describe('InfoTableComponent', () => {
     ref.setInput('gameMode', 'classic');
     ref.setInput('active', 'b');
     ref.setInput('avatars', new Map([['a', '♞']]));
-    if (options.you) ref.setInput('you', options.you);
-    if (options.me) ref.setInput('me', options.me);
+    if (options.you) {
+      ref.setInput('you', options.you);
+    }
+    if (options.me) {
+      ref.setInput('me', options.me);
+    }
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }

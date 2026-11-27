@@ -44,7 +44,9 @@ export function registerMcp(
     () => {
       const cutoff = Date.now() - idleMs;
       for (const entry of sessions.values()) {
-        if (entry.lastSeen < cutoff) entry.close();
+        if (entry.lastSeen < cutoff) {
+          entry.close();
+        }
       }
     },
     Math.min(idleMs, 60_000),
@@ -52,7 +54,9 @@ export function registerMcp(
   sweep.unref();
   app.addHook('onClose', async () => {
     clearInterval(sweep);
-    for (const entry of [...sessions.values()]) entry.close();
+    for (const entry of [...sessions.values()]) {
+      entry.close();
+    }
   });
 
   const open = (): Entry => {
@@ -70,9 +74,13 @@ export function registerMcp(
       });
     const entry: Entry = {
       close: () => {
-        if (closed) return;
+        if (closed) {
+          return;
+        }
         closed = true;
-        if (id) sessions.delete(id);
+        if (id) {
+          sessions.delete(id);
+        }
         // The seat stays in the game; only this connection ends.
         session.seat?.close();
         void server.close();
@@ -136,9 +144,13 @@ function originAllowed(
   request: FastifyRequest,
   allowedHosts: string[],
 ): boolean {
-  if (!allowedHosts.includes(request.hostname)) return false;
+  if (!allowedHosts.includes(request.hostname)) {
+    return false;
+  }
   const origin = request.headers.origin;
-  if (!origin) return true;
+  if (!origin) {
+    return true;
+  }
   try {
     return allowedHosts.includes(new URL(origin).hostname);
   } catch {

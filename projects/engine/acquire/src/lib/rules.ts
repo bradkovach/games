@@ -30,7 +30,9 @@ export function adjacentChains(
   const chains = new Set<ChainId>();
   for (const next of neighbors(tile)) {
     const chain = state.board[next];
-    if (chain) chains.add(chain);
+    if (chain) {
+      chains.add(chain);
+    }
   }
   return CHAINS.filter((chain) => chains.has(chain));
 }
@@ -43,8 +45,9 @@ export function availableChains(state: GameState): ChainId[] {
 export function canDeclareEnd(state: GameState): boolean {
   const active = activeChains(state);
   const sizes = chainSizes(state);
-  if (active.some((chain) => sizes[chain] >= END_SIZE))
+  if (active.some((chain) => sizes[chain] >= END_SIZE)) {
     return true;
+  }
   if (
     active.length > 0 &&
     active.every((chain) => sizes[chain] >= SAFE_SIZE)
@@ -118,7 +121,9 @@ export function mergedSize(
     ...merger.remaining,
   ]);
   let size = 0;
-  for (const chain of chains) size += sizes[chain];
+  for (const chain of chains) {
+    size += sizes[chain];
+  }
   return size + unincorporatedGroup(state, merger.tile).length;
 }
 

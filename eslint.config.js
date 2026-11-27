@@ -6,7 +6,76 @@ const angular = require('angular-eslint');
 const perfectionist = require('eslint-plugin-perfectionist');
 const prettier = require('eslint-config-prettier');
 
+const escapeForRegExp = (s) =>
+  s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+class PerfectionistSortConfig {
+  static Create() {
+    return new PerfectionistSortConfig();
+  }
+
+  // group => elementNamePattern
+  #store = new Map();
+
+  /**
+   *
+   * @param {string} groupName
+   * @param {string} pattern
+   * @returns
+   */
+  add(groupName, pattern = `^${escapeForRegExp(groupName)}$`) {
+    this.#store.set(groupName, pattern);
+    return this;
+  }
+
+  /**
+   *
+   * @returns {{ customGroups: { groupName: string, elementNamePattern: string }[], groups: string[] }}
+   */
+  build() {
+    return {
+      customGroups: [...this.#store].map(
+        ([groupName, elementNamePattern]) => ({
+          groupName,
+          elementNamePattern,
+        }),
+      ),
+      groups: [...this.#store.keys()],
+    };
+  }
+}
+
+const sortForRoutes = PerfectionistSortConfig.Create()
+  .add('path')
+  .add('title')
+  .add('canMatch');
+
+const { customGroups, groups } = sortForRoutes.build();
+
+const iot = PerfectionistSortConfig.Create()
+  .add('this-type', '^type$')
+  .add('path')
+  .add('title')
+  .add('this-id', '^id$')
+  .add('related-type', '.+[Tt]ype$')
+  .add('this-slug', '^slug$')
+  .add('related-id', '.+[Ii]d$')
+  .add('related-slug', '.+[Ss]lug$')
+  .add('id')
+  .add('slug')
+  .add('type')
+  .add('name');
+
+const interfacesObjectsTypes = {
+  ...iot.build(),
+  type: 'natural',
+};
+
 module.exports = defineConfig([
+  {
+    ignores: ['dist/**/*'],
+  },
+  perfectionist.configs['recommended-natural'],
   {
     files: ['**/*.ts'],
     extends: [
@@ -14,25 +83,8 @@ module.exports = defineConfig([
       tseslint.configs.recommended,
       tseslint.configs.stylistic,
       angular.configs.tsRecommended,
-      perfectionist.configs['recommended-natural'],
     ],
     processor: angular.processInlineTemplates,
-    rules: {
-      'perfectionist/sort-objects': [
-        'error',
-        {
-          customGroups: [
-            { elementNamePattern: '^type$', groupName: 'type' },
-            {
-              elementNamePattern: '^\w+[Ii]d$',
-              groupName: 'id',
-            },
-          ],
-          groups: ['type', 'id', 'unknown'],
-          type: 'natural',
-        },
-      ],
-    },
   },
   {
     files: ['**/*.html'],
@@ -43,7 +95,49 @@ module.exports = defineConfig([
     rules: {},
   },
   prettier,
+
   {
-    ignores: ['dist/**/*'],
+    rules: {
+      curly: 'error',
+      'perfectionist/sort-objects': [
+        'error',
+        interfacesObjectsTypes,
+      ],
+      'perfectionist/sort-interfaces': [
+        'error',
+        interfacesObjectsTypes,
+      ],
+      'perfectionist/sort-object-types': [
+        'error',
+        interfacesObjectsTypes,
+      ],
+    },
+  },
+  // in *.routes.ts files
+  // sort-objects puts 'path' first.
+  {
+    files: ['**/*.routes.ts'],
+    rules: {
+      'perfectionist/sort-objects': [
+        'error',
+        {
+          customGroups: [
+            {
+              elementNamePattern: '^title$',
+              groupName: 'title',
+            },
+            {
+              elementNamePattern: '^path$',
+              groupName: 'path',
+            },
+            {
+              elementNamePattern: '^canMatch$',
+              groupName: 'canMatch',
+            },
+          ],
+          groups: ['title', 'path', 'canMatch'],
+        },
+      ],
+    },
   },
 ]);

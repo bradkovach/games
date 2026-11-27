@@ -80,7 +80,9 @@ export function authenticate(
   ): Promise<void> => {
     for (const strategy of strategies) {
       const outcome = await attempt(services, strategy, request);
-      if (outcome === 'absent') continue;
+      if (outcome === 'absent') {
+        continue;
+      }
       if ('error' in outcome) {
         return deny(reply, strategies, outcome.error);
       }
@@ -104,15 +106,20 @@ export function createHostVerifier(
   const seen = new Map<string, string>();
 
   const jwks = async () => {
-    if (keys) return keys;
+    if (keys) {
+      return keys;
+    }
     const url = `${issuer.replace(/\/$/, '')}/.well-known/openid-configuration`;
     const response = await fetch(url);
-    if (!response.ok)
+    if (!response.ok) {
       throw new Error(`Discovery ${response.status}`);
+    }
     const document = (await response.json()) as {
       jwks_uri?: string;
     };
-    if (!document.jwks_uri) throw new Error('No jwks_uri');
+    if (!document.jwks_uri) {
+      throw new Error('No jwks_uri');
+    }
     keys = createRemoteJWKSet(new URL(document.jwks_uri));
     return keys;
   };
@@ -177,14 +184,18 @@ async function attempt(
       return { kind: 'anonymous' };
     case 'host': {
       const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1];
-      if (!token) return 'absent';
+      if (!token) {
+        return 'absent';
+      }
       try {
         return {
           kind: 'host',
           user: await services.verifyHost(token),
         };
       } catch (error) {
-        if (error instanceof HttpError) throw error;
+        if (error instanceof HttpError) {
+          throw error;
+        }
         request.log.info({ error }, 'Host token rejected');
         return {
           error: 'Your sign-in is invalid or has expired',
@@ -196,7 +207,9 @@ async function attempt(
         ...(request.query as undefined | { code?: unknown }),
         ...(request.body as undefined | { code?: unknown }),
       };
-      if (typeof code !== 'string' || !code) return 'absent';
+      if (typeof code !== 'string' || !code) {
+        return 'absent';
+      }
       const tableId = services.gameForInvite(code);
       return tableId
         ? { code, kind: 'pin', tableId }
@@ -210,7 +223,9 @@ async function attempt(
       const { tableId } = (request.params ?? {}) as {
         tableId?: string;
       };
-      if (!token) return 'absent';
+      if (!token) {
+        return 'absent';
+      }
       const seat = tableId
         ? services.seatForToken(tableId, token)
         : null;

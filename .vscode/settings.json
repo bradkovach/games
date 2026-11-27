@@ -6,11 +6,14 @@
   "editor.detectIndentation": false,
   "editor.rulers": [65],
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
+    "source.fixAll.eslint": "explicit",
+    "source.removeUnusedImports": "explicit",
+    "source.organizeImports": "explicit"
   },
   "eslint.validate": ["typescript", "html"],
   "prettier.requireConfig": true,
   "[markdown]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
-  }
+  },
+  "js/ts.updateImportsOnFileMove.enabled": "always"
 }

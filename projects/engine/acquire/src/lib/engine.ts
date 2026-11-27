@@ -1,6 +1,6 @@
 import type {
+  AcquireSettings,
   GameEvent,
-  GameSettings,
   PlayerInfo,
 } from './schemas';
 
@@ -38,7 +38,9 @@ export class Game {
       command,
       this.random,
     );
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
     this.append(result.events);
     return result.events;
   }
@@ -52,11 +54,12 @@ export class Game {
   }
 
   start(
-    settings: GameSettings,
+    settings: AcquireSettings,
     players: PlayerInfo[],
   ): GameEvent[] {
-    if (this.log.length > 0)
+    if (this.log.length > 0) {
       throw new Error('Game already started');
+    }
     const events = startGame(settings, players, this.random);
     this.append(events);
     return events;

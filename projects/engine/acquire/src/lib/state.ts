@@ -1,7 +1,7 @@
 import type {
+  AcquireSettings,
   GameEvent,
   GameResults,
-  GameSettings,
   Phase,
   PlayerInfo,
 } from './schemas';
@@ -28,7 +28,7 @@ export interface GameState {
   /** Players in turn order. */
   players: PlayerInfo[];
   results?: GameResults;
-  settings: GameSettings;
+  settings: AcquireSettings;
   stock: Record<string, ChainCounts>;
 }
 
@@ -49,13 +49,15 @@ export function apply(
       break;
     case 'chainAcquired':
       for (const [tile, chain] of Object.entries(next.board)) {
-        if (chain === event.chain)
+        if (chain === event.chain) {
           next.board[tile] = event.survivor;
+        }
       }
       break;
     case 'chainFounded':
-      for (const tile of event.tiles)
+      for (const tile of event.tiles) {
         next.board[tile] = event.chain;
+      }
       if (event.founderShare) {
         next.bank[event.chain]--;
         next.stock[event.playerId][event.chain]++;
@@ -63,8 +65,9 @@ export function apply(
       next.cash[event.playerId] += event.founderCash;
       break;
     case 'chainGrown':
-      for (const tile of event.tiles)
+      for (const tile of event.tiles) {
         next.board[tile] = event.chain;
+      }
       break;
     case 'endDeclared':
       next.endDeclared = true;
@@ -117,8 +120,9 @@ export function apply(
       next.cash[event.playerId] -= event.cost ?? 0;
       break;
     case 'tileDrawn':
-      if (event.tile)
+      if (event.tile) {
         next.hands[event.playerId].push(event.tile);
+      }
       break;
     case 'tilePlaced':
       next.hands[event.playerId] = next.hands[
@@ -147,7 +151,9 @@ export function chainSize(
 ): number {
   let size = 0;
   for (const value of Object.values(state.board)) {
-    if (value === chain) size++;
+    if (value === chain) {
+      size++;
+    }
   }
   return size;
 }
@@ -157,7 +163,9 @@ export function chainSizes(
 ): ChainCounts {
   const sizes = emptyCounts();
   for (const value of Object.values(state.board)) {
-    if (value) sizes[value]++;
+    if (value) {
+      sizes[value]++;
+    }
   }
   return sizes;
 }

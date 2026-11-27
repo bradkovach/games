@@ -33,7 +33,9 @@ export function finalScore(input: ScoreInput): GameResults {
 
   for (const chain of CHAINS) {
     const size = input.chainSizes[chain] ?? 0;
-    if (size < 2) continue;
+    if (size < 2) {
+      continue;
+    }
     const holdings = Object.fromEntries(
       input.players.map((p) => [p.id, p.holdings[chain] ?? 0]),
     );
