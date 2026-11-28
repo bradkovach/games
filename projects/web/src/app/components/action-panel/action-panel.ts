@@ -255,7 +255,6 @@ export class ActionPanelComponent {
           this.client.send({
             type: 'endTurn',
             discardDead: true,
-            purchases: {},
           });
         } else {
           this.client.send({ type: 'passPlacement' });

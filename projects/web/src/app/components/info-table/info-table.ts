@@ -5,12 +5,11 @@ import {
   input,
 } from '@angular/core';
 import {
-  CHAIN_NAMES,
+  type AcquireGameMode,
   type ChainCounts,
   type ChainId,
-  CHAINS,
   type ChainSummary,
-  type GameMode,
+  Constants,
   type PlayerSummary,
 } from 'engine/acquire';
 
@@ -19,9 +18,9 @@ import { TickerComponent } from '../ticker/ticker';
 export type Medal = 1 | 2 | 3;
 
 const MEDAL_NAMES: Record<Medal, string> = {
-  1: 'Majority holder',
-  2: 'Minority holder',
-  3: 'Third-largest holder',
+  1: 'Primary Shareholder',
+  2: 'Secondary Shareholder',
+  3: 'Tertiary Shareholder',
 };
 
 const HIDDEN_HINT = 'Secret until the game ends';
@@ -256,7 +255,7 @@ export class InfoTableComponent {
   /** Tiles left to draw; shown in a footer with projected links. */
   readonly bagCount = input<null | number>(null);
   readonly chains = input.required<readonly ChainSummary[]>();
-  readonly gameMode = input.required<GameMode>();
+  readonly gameMode = input.required<AcquireGameMode>();
   readonly lockIcon = '\u{1F512}\u{FE0E}';
   /** The viewer's private totals, used when holdings are secret. */
   readonly me = input<null | {
@@ -267,7 +266,7 @@ export class InfoTableComponent {
   readonly you = input<null | string>(null);
   /** Every chain in board order, even before it is founded. */
   protected readonly chainRows = computed(() =>
-    CHAINS.map(
+    Constants.CHAINS.map(
       (chain): ChainSummary =>
         this.chains().find((c) => c.chain === chain) ?? {
           active: false,
@@ -304,7 +303,7 @@ export class InfoTableComponent {
         )
       : {},
   );
-  protected readonly names = CHAIN_NAMES;
+  protected readonly names = Constants.CHAIN_NAMES;
   protected readonly playerWidth = computed(
     () => 60 / Math.max(1, this.players().length),
   );
@@ -320,7 +319,7 @@ export class InfoTableComponent {
 export function stockMedals(
   players: readonly PlayerSummary[],
   chains: readonly ChainSummary[],
-  mode: GameMode,
+  mode: AcquireGameMode,
 ): Partial<Record<ChainId, Record<string, Medal>>> {
   const positions = mode === 'tycoon' ? 3 : 2;
   const result: Partial<Record<ChainId, Record<string, Medal>>> =

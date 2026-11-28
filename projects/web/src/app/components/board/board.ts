@@ -6,12 +6,10 @@ import {
   output,
 } from '@angular/core';
 import {
-  CHAIN_NAMES,
   type ChainId,
-  COLUMNS,
-  ROWS,
-  tileId,
-  type TileId,
+  Constants,
+  TileAddress,
+  tileAddress,
 } from 'engine/acquire';
 
 @Component({
@@ -122,12 +120,16 @@ import {
 })
 export class BoardComponent {
   readonly board =
-    input.required<Partial<Record<TileId, ChainId | null>>>();
-  readonly hand = input<TileId[]>([]);
-  readonly hints = input<Partial<Record<TileId, string>>>({});
-  readonly lastTile = input<null | TileId>(null);
-  readonly selectable = input<TileId[]>([]);
-  readonly tileClick = output<TileId>();
+    input.required<
+      Partial<Record<TileAddress, ChainId | null>>
+    >();
+  readonly hand = input<TileAddress[]>([]);
+  readonly hints = input<Partial<Record<TileAddress, string>>>(
+    {},
+  );
+  readonly lastTile = input<null | TileAddress>(null);
+  readonly selectable = input<TileAddress[]>([]);
+  readonly tileClick = output<TileAddress>();
 
   protected readonly cells = computed(() => {
     const board = this.board();
@@ -136,9 +138,9 @@ export class BoardComponent {
     const last = this.lastTile();
     const hints = this.hints();
     const cells = [];
-    for (let row = 0; row < ROWS.length; row++) {
-      for (let col = 0; col < COLUMNS; col++) {
-        const tile = tileId(col, row);
+    for (let row = 0; row < Constants.ROWS.length; row++) {
+      for (let col = 0; col < Constants.COLUMNS; col++) {
+        const tile = tileAddress(col, row);
         const value = board[tile];
         const classes = ['cell'];
         if (value !== undefined) {
@@ -156,7 +158,7 @@ export class BoardComponent {
         if (tile === last) {
           classes.push('last');
         }
-        const name = `${tile}${value ? ` ${CHAIN_NAMES[value]}` : value === null ? ' placed' : ''}`;
+        const name = `${tile}${value ? ` ${Constants.CHAIN_NAMES[value]}` : value === null ? ' placed' : ''}`;
         const hint = hints[tile];
         if (hint) {
           classes.push('hinted');

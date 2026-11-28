@@ -17,8 +17,8 @@ import { HttpError } from './tables/hub';
 export type AuthResult =
   | { kind: 'anonymous' }
   | { kind: 'host'; user: Me }
-  | { kind: 'token'; seat: SeatRow }
-  | { tableId: string; code: string; kind: 'pin'; };
+  | { kind: 'pin'; tableId: string; code: string; }
+  | { kind: 'token'; seat: SeatRow };
 
 /** The lookups strategies need; the app wires these to the hub. */
 export interface AuthServices {
@@ -212,7 +212,7 @@ async function attempt(
       }
       const tableId = services.gameForInvite(code);
       return tableId
-        ? { tableId, code, kind: 'pin' }
+        ? { kind: 'pin', tableId, code }
         : { error: 'Invalid or expired invite' };
     }
     case 'token': {

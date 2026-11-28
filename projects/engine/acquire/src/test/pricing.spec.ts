@@ -52,6 +52,7 @@ describe('computeBonuses', () => {
 
   it('describes places, with ties spanning pooled positions', () => {
     expect(
+      // @ts-expect-error a is not a hotel chain
       bonusPlaces({ a: 3, b: 3, c: 1 }, 'tower', 2, 'classic'),
     ).toEqual([
       {
@@ -63,6 +64,7 @@ describe('computeBonuses', () => {
       },
     ]);
     expect(
+      // @ts-expect-error a is not a hotel chain
       bonusPlaces({ a: 1 }, 'tower', 2, 'tycoon'),
     ).toMatchObject([{ from: 0, players: ['a'], span: 3 }]);
   });

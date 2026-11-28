@@ -1,4 +1,4 @@
-import type { TileId, TileStatus } from 'engine/acquire';
+import type { TileAddress, TileStatus } from 'engine/acquire';
 
 export const TILE_HINTS: Record<TileStatus, string> = {
   dead: 'Dead: would merge two safe chains. Tick “discard dead tiles” when ending your turn to swap it for a new one.',
@@ -8,8 +8,8 @@ export const TILE_HINTS: Record<TileStatus, string> = {
 };
 
 export function tileHints(
-  hand: readonly { status: TileStatus; tile: TileId }[],
-): Partial<Record<TileId, string>> {
+  hand: readonly { status: TileStatus; tile: TileAddress }[],
+): Partial<Record<TileAddress, string>> {
   return Object.fromEntries(
     hand
       .filter((t) => t.status !== 'playable')

@@ -1,9 +1,8 @@
-import type { CommandInput } from './schemas';
-
-import { CHAINS, SHARES_PER_CHAIN } from './constants';
-import { Game } from './engine';
-import { availableChains } from './rules';
-import { activeChains } from './state';
+import { CHAINS, SHARES_PER_CHAIN } from '../lib/constants';
+import { Game } from '../lib/engine';
+import { availableChains } from '../lib/rules';
+import { Commands } from '../lib/schemas';
+import { activeChains } from '../lib/state';
 
 function chooseCommand(game: Game, random: () => number) {
   const { state } = game;
@@ -12,7 +11,7 @@ function chooseCommand(game: Game, random: () => number) {
     throw new Error('No move');
   }
   const me = game.playerView(phase.playerId).me;
-  let command: CommandInput;
+  let command: Commands.AnyInput;
   switch (phase.kind) {
     case 'buyStock': {
       if (
@@ -24,10 +23,10 @@ function chooseCommand(game: Game, random: () => number) {
       }
       const chain = pick(activeChains(state), random);
       const count = Math.floor(random() * 4);
-      command = {
+      command = Commands.EndTurn.parse({
         type: 'endTurn',
         purchases: chain ? { [chain]: count } : {},
-      };
+      });
       break;
     }
     case 'chooseAcquired':

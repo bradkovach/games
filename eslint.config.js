@@ -6,6 +6,11 @@ const angular = require('angular-eslint');
 const perfectionist = require('eslint-plugin-perfectionist');
 const prettier = require('eslint-config-prettier');
 
+/**
+ *
+ * @param {string} s string to be interpreted literally within a regexp
+ * @returns {string} string suitable for use as a constructor param.
+ */
 const escapeForRegExp = (s) =>
   s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -55,12 +60,14 @@ const { customGroups, groups } = sortForRoutes.build();
 const sortObjectLike = PerfectionistSortConfig.Create()
   .add('this-type', '^type$')
   .add('this-id', '^id$')
+  .add('this-kind', '^kind$')
   .add('this-slug', '^slug$')
   .add('this-name', '^name$')
   .add('path')
   .add('title')
   .add('related-type', '.+[Tt]ype$')
   .add('related-id', '.+[Ii]d$')
+  .add('related-kind', '.+[Kk]ind$')
   .add('related-slug', '.+[Ss]lug$')
   .add('related-name', '.+[Nn]ame$');
 
@@ -134,6 +141,33 @@ module.exports = defineConfig([
             },
           ],
           groups: ['title', 'path', 'canMatch'],
+        },
+      ],
+    },
+  },
+  // type-only files (no declarations)
+  {
+    files: ['**/*.types.ts', '**/types.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'VariableDeclaration',
+          message: 'No type aliases in type-only files',
+        },
+      ],
+    },
+  },
+  // value-only files (no types)
+  {
+    files: ['**/constants.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Program > ExportNamedDeclaration:not([declaration.type="VariableDeclaration"])',
+          message: 'No types in value-only files',
         },
       ],
     },

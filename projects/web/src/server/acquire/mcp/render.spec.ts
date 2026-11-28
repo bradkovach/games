@@ -39,9 +39,9 @@ describe('renderSnapshot', () => {
       endDeclared: false,
       me: { id: 'a', cash: 6000, hand: [], stock: { ...STOCK } },
       phase: {
+        kind: 'disposeStock',
         playerId: 'c',
         acquired: 'tower',
-        kind: 'disposeStock',
         mergemaker: 'b',
         queue: [],
         remaining: ['festival'],

@@ -1,18 +1,14 @@
 import { COLUMNS, ROWS } from './constants';
+import { TileAddress } from './schemas';
 
 export interface TileCoord {
   col: number;
   row: number;
 }
 
-/** Tile ids look like `1A` .. `12I` (column number + row letter). */
-export type TileId = string;
-
-export function isTileId(tile: string): boolean {
-  return parseTile(tile) !== undefined;
-}
-
-export function parseTile(tile: TileId): TileCoord | undefined {
+export function addressToCoord(
+  tile: TileAddress,
+): TileCoord | undefined {
   const match = /^(\d{1,2})([A-I])$/.exec(tile);
   if (!match) {
     return undefined;
@@ -25,46 +21,53 @@ export function parseTile(tile: TileId): TileCoord | undefined {
   return { col, row };
 }
 
-export function tileId(col: number, row: number): TileId {
-  return `${col + 1}${ROWS[row]}`;
-}
-
-export const ALL_TILES: readonly TileId[] = Array.from(
-  { length: COLUMNS * ROWS.length },
-  (_, i) => tileId(i % COLUMNS, Math.floor(i / COLUMNS)),
-);
-
 /**
  * Orders tiles by distance from 1A for the turn-order draw:
  * the row letter ranks before the number, so 9A precedes 1B.
  */
-export function compareTiles(a: TileId, b: TileId): number {
-  const ca = parseTile(a);
-  const cb = parseTile(b);
+export function compareTiles(
+  a: TileAddress,
+  b: TileAddress,
+): number {
+  const ca = addressToCoord(a);
+  const cb = addressToCoord(b);
   if (!ca || !cb) {
     return 0;
   }
   return ca.row - cb.row || ca.col - cb.col;
 }
 
-export function neighbors(tile: TileId): TileId[] {
-  const coord = parseTile(tile);
+export function isTileAddress(
+  tile: unknown,
+): tile is TileAddress {
+  return TileAddress.safeParse(tile).success;
+}
+
+export function neighbors(tile: TileAddress): TileAddress[] {
+  const coord = addressToCoord(tile);
   if (!coord) {
     return [];
   }
   const { col, row } = coord;
-  const result: TileId[] = [];
+  const result: TileAddress[] = [];
   if (row > 0) {
-    result.push(tileId(col, row - 1));
+    result.push(tileAddress(col, row - 1));
   }
   if (row < ROWS.length - 1) {
-    result.push(tileId(col, row + 1));
+    result.push(tileAddress(col, row + 1));
   }
   if (col > 0) {
-    result.push(tileId(col - 1, row));
+    result.push(tileAddress(col - 1, row));
   }
   if (col < COLUMNS - 1) {
-    result.push(tileId(col + 1, row));
+    result.push(tileAddress(col + 1, row));
   }
   return result;
+}
+
+export function tileAddress(
+  col: number,
+  row: number,
+): TileAddress {
+  return TileAddress.parse(`${col + 1}${ROWS[row]}`);
 }

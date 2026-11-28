@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { AcquireSettings, GameEvent } from 'engine/acquire';
+import type { AcquireSettings, Events } from 'engine/acquire';
 
 /** Acquire's extension of the shared `tables` table, plus its log. */
 const SCHEMA = `
@@ -25,7 +25,7 @@ export function appendEvents(
   db: Database.Database,
   tableId: string,
   fromSeq: number,
-  events: readonly GameEvent[],
+  events: readonly Events.Any[],
 ): void {
   const insert = db.prepare(
     `INSERT INTO acquire_events (table_id, seq, event_json)
@@ -38,6 +38,21 @@ export function appendEvents(
   })();
 }
 
+export function getEventsByTableId(
+  db: Database.Database,
+  tableId: string,
+): Events.Any[] {
+  const rows = db
+    .prepare(
+      `SELECT event_json FROM acquire_events
+        WHERE table_id = ? ORDER BY seq`,
+    )
+    .all(tableId) as { event_json: string }[];
+  return rows.map(
+    (row) => JSON.parse(row.event_json) as Events.Any,
+  );
+}
+
 export function insertSettings(
   db: Database.Database,
   tableId: string,
@@ -47,21 +62,6 @@ export function insertSettings(
     `INSERT INTO acquire_tables (table_id, mode, secret_holdings)
       VALUES (?, ?, ?)`,
   ).run(tableId, settings.mode, settings.secretHoldings ? 1 : 0);
-}
-
-export function listEvents(
-  db: Database.Database,
-  tableId: string,
-): GameEvent[] {
-  const rows = db
-    .prepare(
-      `SELECT event_json FROM acquire_events
-        WHERE table_id = ? ORDER BY seq`,
-    )
-    .all(tableId) as { event_json: string }[];
-  return rows.map(
-    (row) => JSON.parse(row.event_json) as GameEvent,
-  );
 }
 
 export function migrate(db: Database.Database): void {

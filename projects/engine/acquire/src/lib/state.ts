@@ -1,69 +1,83 @@
 import type {
+  AcquireResults,
   AcquireSettings,
-  GameEvent,
-  GameResults,
-  Phase,
+  ChainCounts,
+  ChainId,
+  Events,
+  Phases,
+  PlayerId,
   PlayerInfo,
+  TileAddress,
 } from './schemas';
 
 import {
-  type ChainId,
+  ALL_TILES,
   CHAINS,
   SHARES_PER_CHAIN,
   STARTING_CASH,
 } from './constants';
-import { ALL_TILES, type TileId } from './tiles';
 
-export type ChainCounts = Record<ChainId, number>;
-
-export interface GameState {
+export interface AcquireState {
   bank: ChainCounts;
   /** Placed tiles; `null` marks an unincorporated tile. */
-  board: Partial<Record<TileId, ChainId | null>>;
-  cash: Record<string, number>;
-  discarded: TileId[];
+  board: Partial<Record<TileAddress, ChainId | null>>;
+  cash: Record<PlayerId, number>;
+  discarded: TileAddress[];
   endDeclared: boolean;
-  hands: Record<string, TileId[]>;
-  phase: Phase;
+  hands: Record<PlayerId, TileAddress[]>;
+  phase: Phases.Any;
   /** Players in turn order. */
   players: PlayerInfo[];
-  results?: GameResults;
+  results?: AcquireResults;
   settings: AcquireSettings;
-  stock: Record<string, ChainCounts>;
+  stock: Record<PlayerId, ChainCounts>;
 }
 
-export function activeChains(state: GameState): ChainId[] {
+export function activeChains(state: AcquireState): ChainId[] {
   const sizes = chainSizes(state);
-  return CHAINS.filter((chain) => sizes[chain] > 0);
+  return CHAINS.filter(
+    (chain) => sizes[chain] && sizes[chain] > 0,
+  );
 }
 
 /** Pure reducer. Events are trusted; legality lives in `decide`. */
 export function apply(
-  state: GameState,
-  event: GameEvent,
-): GameState {
+  state: AcquireState,
+  event: Events.Any,
+): AcquireState {
   const next = structuredClone(state);
   switch (event.type) {
     case 'bonusesPaid':
       addPayouts(next.cash, event.payouts);
       break;
     case 'chainAcquired':
-      for (const [tile, chain] of Object.entries(next.board)) {
+      for (const [tile, chain] of Object.entries(next.board) as [
+        TileAddress,
+        ChainId | null,
+      ][]) {
         if (chain === event.chain) {
           next.board[tile] = event.survivor;
         }
       }
       break;
-    case 'chainFounded':
-      for (const tile of event.tiles) {
-        next.board[tile] = event.chain;
+    case 'chainFounded': {
+      const {
+        playerId,
+        chain,
+        founderCash,
+        founderShare,
+        tiles,
+      } = event;
+      for (const tile of tiles) {
+        next.board[tile] = chain;
       }
-      if (event.founderShare) {
-        next.bank[event.chain]--;
-        next.stock[event.playerId][event.chain]++;
+      if (founderShare) {
+        next.bank[chain]--;
+        next.stock[playerId][chain]++;
       }
-      next.cash[event.playerId] += event.founderCash;
+      next.cash[playerId] += founderCash;
       break;
+    }
     case 'chainGrown':
       for (const tile of event.tiles) {
         next.board[tile] = event.chain;
@@ -100,14 +114,15 @@ export function apply(
       next.board[event.tile] = null;
       break;
     case 'stockDisposed': {
+      const { playerId, cash, chain, survivor } = event;
       const sell = event.sell ?? 0;
       const trade = event.trade ?? 0;
-      const holdings = next.stock[event.playerId];
-      holdings[event.chain] -= sell + trade;
-      next.bank[event.chain] += sell + trade;
-      holdings[event.survivor] += trade / 2;
-      next.bank[event.survivor] -= trade / 2;
-      next.cash[event.playerId] += event.cash ?? 0;
+      const holdings = next.stock[playerId];
+      holdings[chain] -= sell + trade;
+      next.bank[chain] += sell + trade;
+      holdings[survivor] += trade / 2;
+      next.bank[survivor] -= trade / 2;
+      next.cash[playerId] += cash ?? 0;
       break;
     }
     case 'stockPurchased':
@@ -146,7 +161,7 @@ export function apply(
 }
 
 export function chainSize(
-  state: GameState,
+  state: AcquireState,
   chain: ChainId,
 ): number {
   let size = 0;
@@ -159,7 +174,7 @@ export function chainSize(
 }
 
 export function chainSizes(
-  state: Pick<GameState, 'board'>,
+  state: Pick<AcquireState, 'board'>,
 ): ChainCounts {
   const sizes = emptyCounts();
   for (const value of Object.values(state.board)) {
@@ -176,7 +191,7 @@ export function emptyCounts(value = 0): ChainCounts {
   ) as ChainCounts;
 }
 
-export function initialState(): GameState {
+export function initialState(): AcquireState {
   return {
     bank: emptyCounts(SHARES_PER_CHAIN),
     board: {},
@@ -192,16 +207,20 @@ export function initialState(): GameState {
 }
 
 /** Tiles still in the draw pile (order is never stored). */
-export function remainingTiles(state: GameState): TileId[] {
-  const used = new Set<TileId>([
-    ...Object.keys(state.board),
+export function remainingTiles(
+  state: AcquireState,
+): TileAddress[] {
+  const used = new Set<TileAddress>([
+    ...(Object.keys(state.board) as TileAddress[]),
     ...state.discarded,
     ...Object.values(state.hands).flat(),
   ]);
   return ALL_TILES.filter((tile) => !used.has(tile));
 }
 
-export function replay(events: readonly GameEvent[]): GameState {
+export function replay(
+  events: readonly Events.Any[],
+): AcquireState {
   return events.reduce(apply, initialState());
 }
 

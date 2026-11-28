@@ -1,6 +1,6 @@
 import type {
-  CommandInput,
-  GameEvent,
+  Commands,
+  Events,
   PlayerView,
   PublicView,
 } from 'engine/acquire';
@@ -46,7 +46,7 @@ export class GameClient implements OnDestroy {
   readonly error = signal<null | string>(null);
   /** Set once this device gives up its seat in the lobby. */
   readonly left = signal(false);
-  readonly log = signal<GameEvent[]>([]);
+  readonly log = signal<Events.Any[]>([]);
   readonly view = signal<null | PlayerView | PublicView>(null);
   readonly me = computed(() => {
     const view = this.view();
@@ -134,7 +134,7 @@ export class GameClient implements OnDestroy {
     this.socket.send(JSON.stringify({ type: 'chat', id, text }));
   }
 
-  send(command: CommandInput | PromptsCommandInput): void {
+  send(command: Commands.AnyInput | PromptsCommandInput): void {
     this.post({ type: 'command', id: this.nextId(), command });
   }
 

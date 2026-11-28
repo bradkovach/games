@@ -1,6 +1,5 @@
-import type { GameEvent } from 'engine/acquire';
-
 import { TestBed } from '@angular/core/testing';
+import { Events } from 'engine/acquire';
 
 import { LogPanelComponent } from './log-panel';
 
@@ -10,7 +9,7 @@ describe('LogPanelComponent', () => {
       { type: 'tilePlaced', playerId: 'a', tile: '1A' },
       { type: 'tileDrawn', playerId: 'a' },
       { type: 'tilePlaced', playerId: 'b', tile: '2B' },
-    ] as GameEvent[];
+    ] as Events.Any[];
     const fixture = TestBed.createComponent(LogPanelComponent);
     fixture.componentRef.setInput('events', events);
     fixture.componentRef.setInput(

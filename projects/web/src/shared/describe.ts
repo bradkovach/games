@@ -1,15 +1,11 @@
-import {
-  CHAIN_NAMES,
-  type ChainId,
-  type GameEvent,
-} from 'engine/acquire';
+import { ChainId, Constants, Events } from 'engine/acquire';
 
-const chain = (id: ChainId) => CHAIN_NAMES[id];
+const chain = (id: ChainId) => Constants.CHAIN_NAMES[id];
 const money = (n: number) => `$${n.toLocaleString()}`;
 
 /** Human-readable log line for an (already redacted) event. */
 export function describeEvent(
-  event: GameEvent,
+  event: Events.Any,
   names: ReadonlyMap<string, string>,
 ): null | string {
   const who = (id: string) => names.get(id) ?? 'Someone';

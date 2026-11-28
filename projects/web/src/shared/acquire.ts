@@ -1,6 +1,6 @@
 import type {
   AcquireSettings,
-  GameEvent,
+  Events,
   PlayerView,
   PublicView,
 } from 'engine/acquire';
@@ -11,7 +11,7 @@ export const ACQUIRE_SLUG = 'acquire';
 
 export type AcquireLobby = LobbyInfo<AcquireSettings>;
 export type AcquireServerMessage = ServerMessage<
-  GameEvent,
+  Events.Any,
   PlayerView | PublicView,
   AcquireSettings
 >;

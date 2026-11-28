@@ -201,8 +201,8 @@ describe('InfoTableComponent', () => {
         c.style.getPropertyValue('--gloss-delay'),
       ]),
     ).toEqual([
-      ['5', 'coin medal-1', 'Majority holder', '0.6s'],
-      ['3', 'coin medal-2', 'Minority holder', '1.2s'],
+      ['5', 'coin medal-1', 'Primary Shareholder', '0.6s'],
+      ['3', 'coin medal-2', 'Secondary Shareholder', '1.2s'],
     ]);
     expect(
       rowOf(el, 'Tower')?.querySelectorAll('td')[5].textContent,

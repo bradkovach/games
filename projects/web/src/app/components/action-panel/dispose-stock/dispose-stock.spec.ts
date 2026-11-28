@@ -52,9 +52,9 @@ describe('DisposeStockComponent', () => {
           stock: { ...STOCK, sackson: 5 },
         },
         phase: {
+          kind: 'disposeStock',
           playerId: 'a',
           acquired: 'sackson',
-          kind: 'disposeStock',
           mergemaker: 'a',
           queue: [],
           remaining: [],

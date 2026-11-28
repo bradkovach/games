@@ -1,4 +1,4 @@
-import type { GameEvent, PlayerView } from 'engine/acquire';
+import type { Events, PlayerView } from 'engine/acquire';
 
 import type {
   AcquireLobby,
@@ -28,7 +28,7 @@ export class AgentSeat implements Connection {
   private counter = 0;
   private readonly disconnect: () => void;
   private freshChat: ChatMessage[] = [];
-  private freshEvents: GameEvent[] = [];
+  private freshEvents: Events.Any[] = [];
   private outcomes = new Map<string, Outcome>();
   private readonly waiters = new Set<() => void>();
 
@@ -99,7 +99,7 @@ export class AgentSeat implements Connection {
   }
 
   /** Events and chat received since the last call. */
-  takeNews(): { chat: ChatMessage[]; events: GameEvent[] } {
+  takeNews(): { chat: ChatMessage[]; events: Events.Any[] } {
     const news = {
       chat: this.freshChat,
       events: this.freshEvents,

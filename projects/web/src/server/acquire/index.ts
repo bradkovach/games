@@ -1,10 +1,10 @@
 import type Database from 'better-sqlite3';
 
 import {
-  type AcquireSettings,
+  AcquireSettings,
+  Commands,
+  Events,
   Game,
-  type GameEvent,
-  GameSettingsSchema,
   redactEvent,
 } from 'engine/acquire';
 import { z } from 'zod';
@@ -14,8 +14,8 @@ import type { GameModule, GameSession } from '../tables/types';
 import { ACQUIRE_SLUG } from '../../shared/acquire';
 import {
   appendEvents,
+  getEventsByTableId,
   insertSettings,
-  listEvents,
   migrate,
   readSettings,
   updateSettings,
@@ -44,10 +44,16 @@ class AcquireSession implements GameSession {
     private readonly tableId: string,
     random: () => number,
   ) {
-    this.game = new Game(listEvents(db, tableId), random);
+    this.game = new Game(
+      getEventsByTableId(db, tableId),
+      random,
+    );
   }
 
-  dispatch(playerId: string, command: unknown): GameEvent[] {
+  dispatch(
+    playerId: string,
+    command: Commands.AnyInput,
+  ): Events.Any[] {
     return this.persist(() =>
       this.game.dispatch(playerId, command),
     );
@@ -56,7 +62,7 @@ class AcquireSession implements GameSession {
   start(
     settings: unknown,
     players: { id: string; name: string }[],
-  ): GameEvent[] {
+  ): Events.Any[] {
     return this.persist(() =>
       this.game.start(settings as AcquireSettings, players),
     );
@@ -64,7 +70,7 @@ class AcquireSession implements GameSession {
 
   state(playerId: null | string, events: readonly unknown[]) {
     return {
-      events: (events as GameEvent[]).map((e) =>
+      events: (events as Events.Any[]).map((e) =>
         redactEvent(e, playerId),
       ),
       seq: this.game.events.length,
@@ -74,11 +80,11 @@ class AcquireSession implements GameSession {
     };
   }
 
-  tail(count: number): readonly GameEvent[] {
+  tail(count: number): readonly Events.Any[] {
     return this.game.events.slice(-count);
   }
 
-  private persist(run: () => GameEvent[]): GameEvent[] {
+  private persist(run: () => Events.Any[]): Events.Any[] {
     const events = run();
     appendEvents(
       this.db,
@@ -111,7 +117,7 @@ export const acquireModule: GameModule<AcquireSettings> = {
   openSession: (db, tableId, random) =>
     new AcquireSession(db, tableId, random),
   parsePatch: (body) => PatchSchema.parse(body),
-  parseSettings: (body) => GameSettingsSchema.parse(body),
+  parseSettings: (body) => AcquireSettings.parse(body),
   readSettings,
   updateSettings,
 };

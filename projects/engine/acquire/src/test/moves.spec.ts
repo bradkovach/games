@@ -1,8 +1,6 @@
-import type { ChainId } from './constants';
-import type { Phase } from './schemas';
-
 import { legalMoves } from './moves';
-import { apply, type GameState, initialState } from './state';
+import { ChainId, Phases, TileAddress } from './schemas';
+import { AcquireState, apply, initialState } from './state';
 import { playerView } from './views';
 
 function line(
@@ -19,14 +17,16 @@ function line(
 }
 
 function makeState(
-  options: Partial<Pick<GameState, 'board' | 'endDeclared'>> & {
+  options: Partial<
+    Pick<AcquireState, 'board' | 'endDeclared'>
+  > & {
     bank?: Partial<Record<ChainId, number>>;
     cash?: number;
-    hand?: string[];
-    phase?: Phase;
+    hand?: TileAddress[];
+    phase?: Phases.Any;
     stock?: Partial<Record<ChainId, number>>;
   },
-): GameState {
+): AcquireState {
   const state = apply(initialState(), {
     type: 'gameStarted',
     players: [
@@ -42,7 +42,7 @@ function makeState(
     cash: { ...state.cash, a: options.cash ?? 6000 },
     endDeclared: options.endDeclared ?? false,
     hands: { a: options.hand ?? [], b: ['12I'] },
-    phase: options.phase ?? { playerId: 'a', kind: 'placeTile' },
+    phase: options.phase ?? { kind: 'placeTile', playerId: 'a' },
     stock: {
       ...state.stock,
       a: { ...state.stock['a'], ...options.stock },
@@ -50,7 +50,7 @@ function makeState(
   };
 }
 
-const movesFor = (state: GameState, id = 'a') =>
+const movesFor = (state: AcquireState, id = 'a') =>
   legalMoves(playerView(state, id));
 
 describe('legalMoves', () => {
@@ -112,7 +112,7 @@ describe('legalMoves', () => {
         ...line('american', 'E', 1, 2),
       },
       cash: 900,
-      phase: { playerId: 'a', kind: 'buyStock' },
+      phase: { kind: 'buyStock', playerId: 'a' },
     });
     expect(movesFor(state).buy).toEqual({
       anyActive: true,
@@ -130,7 +130,7 @@ describe('legalMoves', () => {
     const state = makeState({
       board: line('imperial', 'C', 1, 2),
       cash: 100,
-      phase: { playerId: 'a', kind: 'buyStock' },
+      phase: { kind: 'buyStock', playerId: 'a' },
     });
     expect(movesFor(state).buy).toEqual({
       anyActive: true,
@@ -149,9 +149,9 @@ describe('legalMoves', () => {
         '4A': null,
       },
       phase: {
+        kind: 'disposeStock',
         playerId: 'a',
         acquired: 'tower',
-        kind: 'disposeStock',
         mergemaker: 'a',
         queue: [],
         remaining: [],
@@ -179,8 +179,8 @@ describe('legalMoves', () => {
         makeState({
           board,
           phase: {
-            playerId: 'a',
             kind: 'foundChain',
+            playerId: 'a',
             tile: '5E',
           },
         }),
@@ -197,9 +197,9 @@ describe('legalMoves', () => {
         makeState({
           board,
           phase: {
+            kind: 'chooseSurvivor',
             playerId: 'a',
             candidates: ['tower', 'sackson'],
-            kind: 'chooseSurvivor',
             tile: '1B',
           },
         }),
@@ -210,7 +210,7 @@ describe('legalMoves', () => {
   it('allows declaring the end once a chain is safe', () => {
     const state = makeState({
       board: line('tower', 'A', 1, 11),
-      phase: { playerId: 'a', kind: 'buyStock' },
+      phase: { kind: 'buyStock', playerId: 'a' },
     });
     expect(movesFor(state).declareEnd).toBe(true);
     expect(

@@ -1,13 +1,11 @@
-import type { ChainId } from './constants';
-import type { CommandInput, GameEvent, Phase } from './schemas';
-
 import { decide, startGame } from './decide';
 import { Game } from './engine';
 import { mergedSize } from './rules';
+import { ChainId, Commands, Events, Phases } from './schemas';
 import {
+  type AcquireState,
   apply,
   chainSize,
-  type GameState,
   initialState,
   remainingTiles,
   replay,
@@ -26,9 +24,9 @@ function seeded(seed: number) {
 const PLAYERS = ['a', 'b', 'c'].map((id) => ({ id, name: id }));
 
 function attempt(
-  state: GameState,
+  state: AcquireState,
   playerId: string,
-  command: CommandInput,
+  command: Commands.Any,
 ) {
   return decide(state, playerId, command, seeded(1));
 }
@@ -49,9 +47,9 @@ function line(
 function makeState(options: {
   board?: Record<string, ChainId | null>;
   hands?: Record<string, string[]>;
-  phase?: Phase;
+  phase?: Phases.Any;
   secret?: boolean;
-}): GameState {
+}): AcquireState {
   const state = apply(initialState(), {
     type: 'gameStarted',
     players: PLAYERS,
@@ -64,15 +62,15 @@ function makeState(options: {
     ...state,
     board: options.board ?? {},
     hands: { a: [], b: [], c: [], ...options.hands },
-    phase: options.phase ?? { playerId: 'a', kind: 'placeTile' },
+    phase: options.phase ?? { kind: 'placeTile', playerId: 'a' },
   };
 }
 
 function run(
-  state: GameState,
+  state: AcquireState,
   playerId: string,
-  command: CommandInput,
-): GameState {
+  command: Commands.Any,
+): AcquireState {
   const result = attempt(state, playerId, command);
   if (!result.ok) {
     throw new Error(result.error);
@@ -95,8 +93,8 @@ describe('startGame', () => {
     }
     expect(remainingTiles(state)).toHaveLength(108 - 3 - 18);
     expect(state.phase).toEqual({
-      playerId: state.players[0].id,
       kind: 'placeTile',
+      playerId: state.players[0].id,
     });
   });
 
@@ -130,8 +128,9 @@ describe('placing tiles', () => {
       attempt(state, 'b', { type: 'placeTile', tile: '2A' }),
     ).toEqual({ error: 'It is not your turn', ok: false });
     expect(
+      // @ts-expect-error Testing rejection of invalid title.
       attempt(state, 'a', { type: 'placeTile', tile: 'ZZ' }),
-    ).toEqual({ error: 'Invalid tile id', ok: false });
+    ).toEqual({ error: 'Invalid Tile Address', ok: false });
   });
 
   it('founds a chain and awards the founder share', () => {
@@ -149,8 +148,8 @@ describe('placing tiles', () => {
     expect(state.stock['a'].tower).toBe(1);
     expect(state.bank.tower).toBe(24);
     expect(state.phase).toEqual({
-      playerId: 'a',
       kind: 'buyStock',
+      playerId: 'a',
     });
   });
 
@@ -203,9 +202,12 @@ describe('placing tiles', () => {
     let state = makeState({
       board,
       hands: { a: ['5B'] },
-      phase: { playerId: 'a', kind: 'buyStock' },
+      phase: { kind: 'buyStock', playerId: 'a' },
     });
-    state = run(state, 'a', { type: 'endTurn' });
+    state = run(state, 'a', {
+      type: 'endTurn',
+      discardDead: true,
+    } satisfies Commands.EndTurn);
     expect(state.discarded).toEqual(['5B']);
     expect(state.hands['a']).toHaveLength(2);
   });
@@ -223,7 +225,7 @@ describe('mergers', () => {
     let state = makeState({ board, hands: { b: ['4A'] } });
     state = {
       ...state,
-      phase: { playerId: 'b', kind: 'placeTile' },
+      phase: { kind: 'placeTile', playerId: 'b' },
       stock: {
         a: { ...state.stock['a'], sackson: 4 },
         b: { ...state.stock['b'], sackson: 1 },
@@ -234,8 +236,8 @@ describe('mergers', () => {
     // Sackson at 2 tiles is $200; tied first pools 2000 + 1000.
     expect(state.cash).toEqual({ a: 7500, b: 6000, c: 7500 });
     expect(state.phase).toMatchObject({
-      playerId: 'b',
       kind: 'disposeStock',
+      playerId: 'b',
       queue: ['c', 'a'],
     });
     if (state.phase.kind === 'disposeStock') {
@@ -273,8 +275,8 @@ describe('mergers', () => {
     expect(chainSize(state, 'tower')).toBe(7);
     expect(chainSize(state, 'sackson')).toBe(0);
     expect(state.phase).toEqual({
-      playerId: 'b',
       kind: 'buyStock',
+      playerId: 'b',
     });
   });
 
@@ -290,8 +292,8 @@ describe('mergers', () => {
     });
     state = run(state, 'a', { type: 'placeTile', tile: '4A' });
     expect(state.phase).toMatchObject({
-      candidates: ['sackson', 'tower'],
       kind: 'chooseSurvivor',
+      candidates: ['sackson', 'tower'],
     });
     state = run(state, 'a', {
       type: 'chooseSurvivor',
@@ -306,32 +308,42 @@ describe('buying and ending', () => {
   it('enforces purchase limits and cash', () => {
     const state = makeState({
       board: line('tower', 'A', 1, 2),
-      phase: { playerId: 'a', kind: 'buyStock' },
+      phase: { kind: 'buyStock', playerId: 'a' },
     });
-    const buy = (purchases: Record<string, number>) =>
-      attempt(state, 'a', { type: 'endTurn', purchases });
+    const buy = (purchases: Record<string, number> = {}) =>
+      attempt(state, 'a', {
+        type: 'endTurn',
+        discardDead: true,
+        purchases,
+      });
     expect(buy({ tower: 4 }).ok).toBe(false);
     expect(buy({ sackson: 1 }).ok).toBe(false);
     const next = run(state, 'a', {
       type: 'endTurn',
-      purchases: { tower: 3 },
+      discardDead: true,
+      purchases: {
+        tower: 3,
+      },
     });
     expect(next.cash['a']).toBe(5400);
     expect(next.hands['a']).toHaveLength(1);
     expect(next.phase).toEqual({
-      playerId: 'b',
       kind: 'placeTile',
+      playerId: 'b',
     });
   });
 
   it('declares the end and scores the game', () => {
     let state = makeState({
       board: line('tower', 'A', 1, 11),
-      phase: { playerId: 'a', kind: 'buyStock' },
+      phase: { kind: 'buyStock', playerId: 'a' },
     });
     state.stock['b'].tower = 2;
     state = run(state, 'a', { type: 'declareEnd' });
-    state = run(state, 'a', { type: 'endTurn' });
+    state = run(state, 'a', {
+      type: 'endTurn',
+      discardDead: true,
+    });
     expect(state.phase).toEqual({ kind: 'gameOver' });
     // Tower at 11 tiles is $700; sole holder gets 7000 + 3500.
     expect(state.results?.finalCash['b']).toBe(
@@ -371,7 +383,7 @@ describe('secrecy', () => {
   });
 
   it('redacts draws but keeps transactions public', () => {
-    const draw: GameEvent = {
+    const draw: Events.TileDrawn = {
       type: 'tileDrawn',
       playerId: 'a',
       tile: '9I',
@@ -381,14 +393,16 @@ describe('secrecy', () => {
       playerId: 'a',
     });
     expect(redactEvent(draw, 'a')).toBe(draw);
-    const buy: GameEvent = {
+    const buy: Events.StockPurchased = {
       type: 'stockPurchased',
       playerId: 'a',
       cost: 600,
-      purchases: { tower: 3 },
+      purchases: {
+        tower: 3,
+      },
     };
     expect(redactEvent(buy, null)).toBe(buy);
-    const disposal: GameEvent = {
+    const disposal: Events.StockDisposed = {
       type: 'stockDisposed',
       playerId: 'a',
       cash: 400,

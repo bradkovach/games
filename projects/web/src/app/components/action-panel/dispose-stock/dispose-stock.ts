@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import {
-  CHAIN_NAMES,
   type ChainId,
+  Constants,
   mergedSize,
   type PlayerView,
   sharePrice,
@@ -226,7 +226,7 @@ export class DisposeStockComponent {
       tradeEdge: mergedPrice - price * 2,
     };
   });
-  protected readonly names = CHAIN_NAMES;
+  protected readonly names = Constants.CHAIN_NAMES;
   protected readonly sell = signal(0);
 
   protected readonly trade = signal(0);

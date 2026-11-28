@@ -1,4 +1,4 @@
-import type { GameEvent } from 'engine/acquire';
+import type { Events } from 'engine/acquire';
 
 import {
   afterRenderEffect,
@@ -36,7 +36,7 @@ const STICK_THRESHOLD = 24;
   `,
 })
 export class LogPanelComponent {
-  readonly events = input.required<GameEvent[]>();
+  readonly events = input.required<Events.Any[]>();
   readonly names = input.required<ReadonlyMap<string, string>>();
   /** Oldest first, so the newest line is at the bottom. */
   protected readonly lines = computed(() =>

@@ -1,10 +1,9 @@
 import {
+  type AcquireGameMode,
+  type AcquireResults,
   type ChainId,
-  CHAINS,
+  Constants,
   finalScore,
-  type GameMode,
-  type GameResults,
-  SHARES_PER_CHAIN,
 } from 'engine/acquire';
 
 export interface ScoreboardPlayer {
@@ -16,7 +15,7 @@ export interface ScoreboardPlayer {
 
 export interface ScoreboardState {
   chainSizes: Partial<Record<ChainId, number>>;
-  mode: GameMode;
+  mode: AcquireGameMode;
   players: ScoreboardPlayer[];
 }
 
@@ -62,7 +61,7 @@ export function parseScoreboard(
 
 export function score(
   state: ScoreboardState,
-): GameResults | null {
+): AcquireResults | null {
   if (state.players.length === 0) {
     return null;
   }
@@ -76,15 +75,15 @@ export function score(
 /** Sanity checks that usually mean a typo when copying the table. */
 export function warnings(state: ScoreboardState): string[] {
   const out: string[] = [];
-  for (const chain of CHAINS) {
+  for (const chain of Constants.CHAINS) {
     const total = state.players.reduce(
       (sum, p) => sum + (p.holdings[chain] ?? 0),
       0,
     );
     const size = state.chainSizes[chain] ?? 0;
-    if (total > SHARES_PER_CHAIN) {
+    if (total > Constants.SHARES_PER_CHAIN) {
       out.push(
-        `${chain}: ${total} shares held, but only ${SHARES_PER_CHAIN} exist.`,
+        `${chain}: ${total} shares held, but only ${Constants.SHARES_PER_CHAIN} exist.`,
       );
     }
     if (total > 0 && size < 2) {

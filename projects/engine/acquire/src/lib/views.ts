@@ -1,12 +1,15 @@
 import type {
+  AcquireResults,
   AcquireSettings,
-  GameEvent,
-  GameResults,
-  Phase,
+  ChainCounts,
+  ChainId,
+  Events,
+  Phases,
+  PlayerId,
+  TileAddress,
 } from './schemas';
-import type { TileId } from './tiles';
 
-import { type ChainId, CHAINS, SAFE_SIZE } from './constants';
+import { CHAINS, SAFE_SIZE } from './constants';
 import { sharePrice } from './pricing';
 import {
   canDeclareEnd,
@@ -14,9 +17,8 @@ import {
   type TileStatus,
 } from './rules';
 import {
-  type ChainCounts,
+  type AcquireState,
   chainSizes,
-  type GameState,
   remainingTiles,
 } from './state';
 
@@ -42,7 +44,7 @@ export interface PlayerView extends PublicView {
   me: {
     id: string;
     cash: number;
-    hand: { status: TileStatus; tile: TileId }[];
+    hand: { status: TileStatus; tile: TileAddress }[];
     stock: ChainCounts;
   };
 }
@@ -50,19 +52,19 @@ export interface PlayerView extends PublicView {
 /** Everything anyone at the table (or a spectator) may see. */
 export interface PublicView {
   bagCount: number;
-  board: Partial<Record<TileId, ChainId | null>>;
+  board: Partial<Record<TileAddress, ChainId | null>>;
   canDeclareEnd: boolean;
   chains: ChainSummary[];
-  discarded: TileId[];
+  discarded: TileAddress[];
   endDeclared: boolean;
-  phase: Phase;
+  phase: Phases.Any;
   players: PlayerSummary[];
-  results?: GameResults;
+  results?: AcquireResults;
   settings: AcquireSettings;
 }
 
 export function playerView(
-  state: GameState,
+  state: AcquireState,
   playerId: string,
 ): PlayerView {
   const view = publicView(state);
@@ -80,7 +82,7 @@ export function playerView(
   };
 }
 
-export function publicView(state: GameState): PublicView {
+export function publicView(state: AcquireState): PublicView {
   const sizes = chainSizes(state);
   const hidden = holdingsHidden(state);
   return {
@@ -121,16 +123,19 @@ export function publicView(state: GameState): PublicView {
  * because secrecy covers running totals, not individual trades.
  */
 export function redactEvent(
-  event: GameEvent,
-  viewerId: null | string,
-): GameEvent {
+  event: Events.Any,
+  viewerId: null | PlayerId,
+): Events.Any {
   return event.type === 'tileDrawn' &&
     event.playerId !== viewerId
-    ? { type: event.type, playerId: event.playerId }
+    ? ({
+        type: event.type,
+        playerId: event.playerId,
+      } as Events.Any)
     : event;
 }
 
-function holdingsHidden(state: GameState): boolean {
+function holdingsHidden(state: AcquireState): boolean {
   return (
     state.settings.secretHoldings &&
     state.phase.kind !== 'gameOver'

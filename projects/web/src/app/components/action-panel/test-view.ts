@@ -36,7 +36,7 @@ export function makeTestView(
       hand: [{ status: 'playable', tile: '1A' }],
       stock: { ...STOCK },
     },
-    phase: { playerId: 'a', kind: 'buyStock' },
+    phase: { kind: 'buyStock', playerId: 'a' },
     players: [],
     settings: { mode: 'classic', secretHoldings: false },
     ...overrides,

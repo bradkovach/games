@@ -6,12 +6,11 @@ import {
   signal,
 } from '@angular/core';
 import {
-  CHAIN_NAMES,
+  type AcquireGameMode,
+  type AcquireResults,
   type ChainId,
-  CHAINS,
   type ChainSummary,
-  type GameMode,
-  type GameResults,
+  Constants,
   type PlayerSummary,
   rankPlayers,
 } from 'engine/acquire';
@@ -202,18 +201,18 @@ interface ChainLine {
 export class ResultsPanelComponent {
   /** Final chain sizes and prices, to rank and value holdings. */
   readonly chains = input<ChainSummary[]>([]);
-  readonly mode = input<GameMode>('classic');
+  readonly mode = input<AcquireGameMode>('classic');
   readonly name = input<(id: string) => string>((id) => id);
   /** Final holdings, revealed once the game is over. */
   readonly players = input<PlayerSummary[]>([]);
-  readonly results = input.required<GameResults>();
+  readonly results = input.required<AcquireResults>();
 
   protected readonly expanded = signal<ReadonlySet<string>>(
     new Set(),
   );
   protected readonly medalNames = MEDAL_NAMES;
   protected readonly names: Record<ChainId, string> =
-    CHAIN_NAMES;
+    Constants.CHAIN_NAMES;
   protected readonly rows = computed(() => {
     const results = this.results();
     const chains = this.chains();
@@ -226,18 +225,20 @@ export class ResultsPanelComponent {
     );
     return rankPlayers(results.finalCash).map((row) => {
       const stock = players.find((p) => p.id === row.id)?.stock;
-      const lines: ChainLine[] = CHAINS.map((chain) => {
-        const shares = stock?.[chain] ?? 0;
-        const price = prices.get(chain) ?? 0;
-        return {
-          bonus: results.bonuses[chain]?.[row.id] ?? 0,
-          chain,
-          medal: medals[chain]?.[row.id],
-          price,
-          sale: shares * price,
-          shares,
-        };
-      }).filter((line) => line.bonus > 0 || line.sale > 0);
+      const lines: ChainLine[] = Constants.CHAINS.map(
+        (chain) => {
+          const shares = stock?.[chain] ?? 0;
+          const price = prices.get(chain) ?? 0;
+          return {
+            bonus: results.bonuses[chain]?.[row.id] ?? 0,
+            chain,
+            medal: medals[chain]?.[row.id],
+            price,
+            sale: shares * price,
+            shares,
+          };
+        },
+      ).filter((line) => line.bonus > 0 || line.sale > 0);
       const bonuses = Object.values(results.bonuses).reduce(
         (sum, payouts) => sum + (payouts?.[row.id] ?? 0),
         0,

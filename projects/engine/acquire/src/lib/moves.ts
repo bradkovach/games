@@ -1,7 +1,8 @@
 import type { PlayerView } from './views';
 
-import { type ChainId, CHAINS, MAX_PURCHASE } from './constants';
-import { neighbors, type TileId } from './tiles';
+import { CHAINS, MAX_PURCHASE } from './constants';
+import { ChainId, TileAddress } from './schemas';
+import { neighbors } from './tiles';
 
 export interface BuyOption {
   bank: number;
@@ -45,7 +46,7 @@ export interface LegalMoves {
 export interface TilePlay {
   chains: ChainId[];
   effect: 'found' | 'grow' | 'independent' | 'merge';
-  tile: TileId;
+  tile: TileAddress;
 }
 
 export function legalMoves(view: PlayerView): LegalMoves {
@@ -123,14 +124,17 @@ export function legalMoves(view: PlayerView): LegalMoves {
   return moves;
 }
 
-function describePlay(view: PlayerView, tile: TileId): TilePlay {
+function describePlay(
+  view: PlayerView,
+  tile: TileAddress,
+): TilePlay {
   const touched = new Set<ChainId>();
   let loose = false;
   for (const next of neighbors(tile)) {
-    const owner = view.board[next];
-    if (owner) {
-      touched.add(owner);
-    } else if (owner === null) {
+    const chainId = view.board[next];
+    if (chainId) {
+      touched.add(chainId);
+    } else if (chainId === null) {
       loose = true;
     }
   }

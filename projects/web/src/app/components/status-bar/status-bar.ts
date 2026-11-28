@@ -1,4 +1,4 @@
-import type { TileId, TileStatus } from 'engine/acquire';
+import type { TileAddress, TileStatus } from 'engine/acquire';
 
 import {
   ChangeDetectionStrategy,
@@ -123,7 +123,7 @@ export class StatusBarComponent {
   /** Short note beside the name, e.g. "Your turn". */
   readonly cue = input<null | string>(null);
   readonly hand = input<
-    readonly { status: TileStatus; tile: TileId }[]
+    readonly { status: TileStatus; tile: TileAddress }[]
   >([]);
   readonly name = input.required<string>();
   readonly turn = input(false);

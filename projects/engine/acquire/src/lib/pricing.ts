@@ -1,8 +1,5 @@
-import {
-  CHAIN_TIER,
-  type ChainId,
-  type GameMode,
-} from './constants';
+import { CHAIN_TIER } from './constants';
+import { type AcquireGameMode, ChainId } from './schemas';
 
 const TIER_OFFSET = { mid: 1, cheap: 0, expensive: 2 } as const;
 
@@ -44,10 +41,10 @@ export interface BonusTable {
  * holder spans every position.
  */
 export function bonusPlaces(
-  holdings: Readonly<Record<string, number>>,
+  holdings: Readonly<Record<ChainId, number>>,
   chain: ChainId,
   size: number,
-  mode: GameMode,
+  mode: AcquireGameMode,
 ): BonusPlace[] {
   const table = bonusTable(chain, size, mode);
   const holders = Object.entries(holdings)
@@ -103,14 +100,14 @@ export function bonusPlaces(
 }
 
 /** Bonus positions paid for a chain: 2, or 3 in tycoon mode. */
-export function bonusPositions(mode: GameMode): number {
+export function bonusPositions(mode: AcquireGameMode): number {
   return mode === 'tycoon' ? 3 : 2;
 }
 
 export function bonusTable(
   chain: ChainId,
   size: number,
-  mode: GameMode,
+  mode: AcquireGameMode,
 ): BonusTable {
   const price = sharePrice(chain, size);
   if (price === 0) {
@@ -137,7 +134,7 @@ export function computeBonuses(
   holdings: Readonly<Record<string, number>>,
   chain: ChainId,
   size: number,
-  mode: GameMode,
+  mode: AcquireGameMode,
 ): Record<string, number> {
   const payouts: Record<string, number> = {};
   for (const place of bonusPlaces(holdings, chain, size, mode)) {

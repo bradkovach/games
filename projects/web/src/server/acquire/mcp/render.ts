@@ -1,16 +1,12 @@
 import {
-  CHAIN_ABBRS,
-  CHAIN_NAMES,
   type ChainId,
-  CHAINS,
-  COLUMNS,
-  type GameEvent,
+  Constants,
+  Events,
   type LegalMoves,
   mergedSize,
   type PlayerView,
-  ROWS,
   sharePrice,
-  tileId,
+  tileAddress,
 } from 'engine/acquire';
 
 import type { AcquireLobby } from '../../../shared/acquire';
@@ -22,7 +18,7 @@ import { describeEvent } from '../../../shared/describe';
 const LOG_LINES = 25;
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
-const chainName = (c: ChainId) => CHAIN_NAMES[c];
+const chainName = (c: ChainId) => Constants.CHAIN_NAMES[c];
 
 /** Holdings label; shares of a chain that is off the board are worthless unless sold. */
 const held = (view: PlayerView, c: ChainId) =>
@@ -33,7 +29,7 @@ const held = (view: PlayerView, c: ChainId) =>
 export interface Snapshot {
   playerId: string;
   chat: ChatMessage[];
-  events: GameEvent[];
+  events: Events.Any[];
   lobby: AcquireLobby | null;
   moves: LegalMoves | null;
   view: null | PlayerView;
@@ -41,7 +37,7 @@ export interface Snapshot {
 
 /** Recent log lines in words, eliding older ones. */
 export function logLines(
-  events: GameEvent[],
+  events: Events.Any[],
   nameMap: ReadonlyMap<string, string>,
 ): string[] {
   const lines = events
@@ -70,28 +66,31 @@ export function renderBoard(view: PlayerView): string {
   );
   const header =
     '   ' +
-    Array.from({ length: COLUMNS }, (_, c) =>
+    Array.from({ length: Constants.COLUMNS }, (_, c) =>
       String(c + 1).padStart(3),
     ).join('');
-  const rows = [...ROWS].map((letter, r) => {
-    const cells = Array.from({ length: COLUMNS }, (_, c) => {
-      const tile = tileId(c, r);
-      const owner = view.board[tile];
-      if (owner) {
-        return CHAIN_ABBRS[owner];
-      }
-      if (owner === null) {
-        return '##';
-      }
-      const status = hand.get(tile);
-      if (status === 'playable') {
-        return '++';
-      }
-      if (status) {
-        return 'xx';
-      }
-      return '..';
-    });
+  const rows = [...Constants.ROWS].map((letter, r) => {
+    const cells = Array.from(
+      { length: Constants.COLUMNS },
+      (_, c) => {
+        const tile = tileAddress(c, r);
+        const owner = view.board[tile];
+        if (owner) {
+          return Constants.CHAIN_ABBRS[owner];
+        }
+        if (owner === null) {
+          return '##';
+        }
+        const status = hand.get(tile);
+        if (status === 'playable') {
+          return '++';
+        }
+        if (status) {
+          return 'xx';
+        }
+        return '..';
+      },
+    );
     return `${letter}  ${cells.map((c) => c.padStart(3)).join('')}`;
   });
   const legend = [
@@ -99,9 +98,9 @@ export function renderBoard(view: PlayerView): string {
     '## unincorporated hotel',
     '++ playable tile in your hand',
     'xx unplayable tile in your hand',
-    CHAINS.map((c) => `${CHAIN_ABBRS[c]}=${chainName(c)}`).join(
-      ' ',
-    ),
+    Constants.CHAINS.map(
+      (c) => `${Constants.CHAIN_ABBRS[c]}=${chainName(c)}`,
+    ).join(' '),
   ].join(' · ');
   return [header, ...rows, legend].join('\n');
 }
@@ -239,7 +238,9 @@ export function renderSnapshot(snapshot: Snapshot): string {
     out.push(moves ? renderMoves(moves) : '-');
     out.push('');
     out.push(`## You (${who(me.id)})`);
-    const stock = CHAINS.filter((c) => (me.stock[c] ?? 0) > 0)
+    const stock = Constants.CHAINS.filter(
+      (c) => (me.stock[c] ?? 0) > 0,
+    )
       .map((c) => `${held(view, c)} ${me.stock[c]}`)
       .join(', ');
     out.push(
@@ -270,19 +271,27 @@ export function renderSnapshot(snapshot: Snapshot): string {
     }
     out.push('');
     out.push('## Players (turn order)');
-    for (const p of view.players) {
+    for (const player of view.players) {
       const holdings =
-        p.id === me.id
+        player.id === me.id
           ? 'your holdings are listed above'
-          : p.cash === undefined
+          : player.cash === undefined
             ? 'holdings secret'
-            : `cash ${money(p.cash)}, stock ${
-                CHAINS.filter((c) => (p.stock?.[c] ?? 0) > 0)
-                  .map((c) => `${held(view, c)} ${p.stock?.[c]}`)
+            : `cash ${money(player.cash)}, stock ${
+                Constants.CHAINS.filter(
+                  (c) =>
+                    player.stock &&
+                    player.stock[c] &&
+                    player.stock[c] > 0,
+                )
+                  .map(
+                    (c) =>
+                      `${held(view, c)} ${player.stock?.[c]}`,
+                  )
                   .join(', ') || 'none'
               }`;
       out.push(
-        `- ${who(p.id)}${p.id === me.id ? ' (you)' : ''}: ${p.handCount} tiles, ${holdings}`,
+        `- ${who(player.id)}${player.id === me.id ? ' (you)' : ''}: ${player.handCount} tiles, ${holdings}`,
       );
     }
     out.push(`Tiles left in the bag: ${view.bagCount}`);

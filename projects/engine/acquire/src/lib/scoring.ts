@@ -1,18 +1,19 @@
-import type { GameResults } from './schemas';
+import type {
+  AcquireResults,
+  ChainId,
+  PlayerId,
+} from './schemas';
 
-import {
-  type ChainId,
-  CHAINS,
-  type GameMode,
-} from './constants';
+import { CHAINS } from './constants';
 import { computeBonuses, sharePrice } from './pricing';
+import { type AcquireGameMode } from './schemas';
 
 export interface ScoreInput {
   /** Tile count per chain; chains smaller than 2 are inactive. */
   chainSizes: Partial<Record<ChainId, number>>;
-  mode: GameMode;
+  mode: AcquireGameMode;
   players: {
-    id: string;
+    id: PlayerId;
     cash: number;
     holdings: Partial<Record<ChainId, number>>;
   }[];
@@ -22,10 +23,10 @@ export interface ScoreInput {
  * End-of-game scoring: pay bonuses for every active chain, then
  * sell all shares at current prices. Inactive stock is worthless.
  */
-export function finalScore(input: ScoreInput): GameResults {
-  const bonuses: GameResults['bonuses'] = {};
-  const sales: Record<string, number> = {};
-  const finalCash: Record<string, number> = {};
+export function finalScore(input: ScoreInput): AcquireResults {
+  const bonuses: AcquireResults['bonuses'] = {};
+  const sales: Record<PlayerId, number> = {};
+  const finalCash: Record<PlayerId, number> = {};
   for (const player of input.players) {
     sales[player.id] = 0;
     finalCash[player.id] = player.cash;

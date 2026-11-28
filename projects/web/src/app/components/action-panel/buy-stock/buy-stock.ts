@@ -8,9 +8,9 @@ import {
   signal,
 } from '@angular/core';
 import {
-  CHAIN_NAMES,
+  ChainCounts,
   type ChainId,
-  MAX_PURCHASE,
+  Constants,
   type PlayerView,
 } from 'engine/acquire';
 
@@ -150,9 +150,7 @@ import { TickerComponent } from '../../ticker/ticker';
 })
 export class BuyStockComponent {
   readonly view = input.required<PlayerView>();
-  protected readonly buys = signal<
-    Partial<Record<ChainId, number>>
-  >({});
+  protected readonly buys = signal<Partial<ChainCounts>>({});
   protected readonly canDeclare = computed(
     () => this.view().canDeclareEnd && !this.view().endDeclared,
   );
@@ -168,7 +166,7 @@ export class BuyStockComponent {
   protected readonly forSale = computed(() =>
     this.view().chains.some((c) => c.active && c.bank > 0),
   );
-  protected readonly names = CHAIN_NAMES;
+  protected readonly names = Constants.CHAIN_NAMES;
   protected readonly totalBuys = computed(() =>
     Object.values(this.buys()).reduce(
       (sum, count) => sum + (count ?? 0),
@@ -190,7 +188,7 @@ export class BuyStockComponent {
       return false;
     }
     return (
-      this.totalBuys() < MAX_PURCHASE &&
+      this.totalBuys() < Constants.MAX_PURCHASE &&
       (this.buys()[chain] ?? 0) < summary.bank &&
       this.cost() + summary.price <= view.me.cash
     );

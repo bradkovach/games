@@ -1,4 +1,4 @@
-import type { CommandInput, PlayerView } from 'engine/acquire';
+import type { Commands, PlayerView } from 'engine/acquire';
 
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -54,7 +54,7 @@ function makeView(
       ],
       stock: { ...STOCK },
     },
-    phase: { playerId: 'a', kind: 'buyStock' },
+    phase: { kind: 'buyStock', playerId: 'a' },
     players: [],
     settings: { mode: 'classic', secretHoldings: false },
     ...rest,
@@ -63,7 +63,7 @@ function makeView(
 
 describe('ActionPanelComponent', () => {
   let view: ReturnType<typeof signal<null | PlayerView>>;
-  let sent: CommandInput[];
+  let sent: Commands.AnyInput[];
 
   async function render() {
     view = signal<null | PlayerView>(makeView());
@@ -78,7 +78,8 @@ describe('ActionPanelComponent', () => {
             ),
             error: signal(null),
             names: computed(() => new Map([['b', 'Bob']])),
-            send: (command: CommandInput) => sent.push(command),
+            send: (command: Commands.AnyInput) =>
+              sent.push(command),
             view,
           },
         },
@@ -114,7 +115,7 @@ describe('ActionPanelComponent', () => {
     );
 
     view.set(
-      makeView({ phase: { playerId: 'b', kind: 'placeTile' } }),
+      makeView({ phase: { kind: 'placeTile', playerId: 'b' } }),
     );
     await fixture.whenStable();
     expect(el.textContent).toContain(
@@ -144,7 +145,7 @@ describe('ActionPanelComponent', () => {
 
       vi.advanceTimersByTime(AUTO_END_DELAY_MS);
       expect(sent).toEqual([
-        { type: 'endTurn', discardDead: true, purchases: {} },
+        { type: 'endTurn', discardDead: true },
       ]);
     });
 
@@ -153,7 +154,7 @@ describe('ActionPanelComponent', () => {
       TestBed.inject(PreferencesService).autoEndTurn.set(true);
       view.set(
         makeView({
-          phase: { playerId: 'a', kind: 'placeTile' },
+          phase: { kind: 'placeTile', playerId: 'a' },
           playable: false,
         }),
       );
@@ -200,7 +201,7 @@ describe('ActionPanelComponent', () => {
       expect(el.textContent).toContain('ending your turn');
       vi.advanceTimersByTime(AUTO_END_DELAY_MS);
       expect(sent).toEqual([
-        { type: 'endTurn', discardDead: true, purchases: {} },
+        { type: 'endTurn', discardDead: true },
       ]);
     });
 

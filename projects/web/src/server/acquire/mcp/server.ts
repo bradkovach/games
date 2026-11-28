@@ -2,12 +2,11 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
-  type ChainId,
-  ChainIdSchema,
-  type CommandInput,
-  CommandSchema,
+  ChainCounts,
+  ChainId,
+  Commands,
   legalMoves,
-  TileIdSchema,
+  TileAddress,
 } from 'engine/acquire';
 import { z } from 'zod';
 
@@ -174,9 +173,9 @@ export function createAgentServer(
       }
     };
 
-  const command = (input: CommandInput): CallToolResult => {
+  const command = (input: Commands.AnyInput): CallToolResult => {
     const seat = needSeat();
-    const parsed = CommandSchema.safeParse(input);
+    const parsed = Commands.Any.safeParse(input);
     if (!parsed.success) {
       return fail(
         parsed.error.issues.map((i) => i.message).join('; '),
@@ -420,7 +419,9 @@ export function createAgentServer(
     title: string,
     description: string,
     inputSchema: S,
-    toCommand: (args: z.infer<z.ZodObject<S>>) => CommandInput,
+    toCommand: (
+      args: z.infer<z.ZodObject<S>>,
+    ) => Commands.AnyInput,
   ) =>
     server.registerTool(
       name,
@@ -440,7 +441,7 @@ export function createAgentServer(
     'Place a tile',
     'Place one of your playable tiles on the board.',
     {
-      tile: TileIdSchema.describe(
+      tile: TileAddress.describe(
         'A tile from your hand, e.g. "5C"',
       ),
     },
@@ -457,21 +458,21 @@ export function createAgentServer(
     'found_chain',
     'Found a chain',
     'Choose which hotel chain to found with the tile you just placed.',
-    { chain: ChainIdSchema },
+    { chain: ChainId },
     ({ chain }) => ({ type: 'foundChain', chain }),
   );
   tool(
     'choose_survivor',
     'Choose merger survivor',
     'In a merger between equally large chains, choose the one that survives.',
-    { chain: ChainIdSchema },
+    { chain: ChainId },
     ({ chain }) => ({ type: 'chooseSurvivor', chain }),
   );
   tool(
     'choose_acquired',
     'Choose next acquired chain',
     'In a multi-chain merger with tied sizes, choose which chain is acquired next.',
-    { chain: ChainIdSchema },
+    { chain: ChainId },
     ({ chain }) => ({ type: 'chooseAcquired', chain }),
   );
   tool(
@@ -492,7 +493,7 @@ export function createAgentServer(
       discardDead: z.boolean().default(true),
       purchases: z
         .partialRecord(
-          ChainIdSchema,
+          ChainId,
           z.number().int().min(0).max(3),
         )
         .default({})
@@ -515,10 +516,7 @@ export function createAgentServer(
       inputSchema: {
         discardDead: z.boolean().default(true),
         purchases: z
-          .partialRecord(
-            ChainIdSchema,
-            z.number().int().min(0).max(3),
-          )
+          .partialRecord(ChainId, z.number().int().min(0).max(3))
           .default({}),
       },
       outputSchema: OutputSchema,
@@ -529,7 +527,7 @@ export function createAgentServer(
         purchases,
       }: {
         discardDead: boolean;
-        purchases: Partial<Record<ChainId, number>>;
+        purchases: ChainCounts;
       }) => {
         const declared = command({ type: 'declareEnd' });
         if (declared.isError) {

@@ -4,7 +4,7 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { CHAIN_NAMES, type ChainId } from 'engine/acquire';
+import { type ChainId, Constants } from 'engine/acquire';
 
 import { GameClient } from '../../../services/game-client';
 
@@ -31,5 +31,5 @@ import { GameClient } from '../../../services/game-client';
 export class ChooseAcquiredComponent {
   readonly candidates = input.required<readonly ChainId[]>();
   protected readonly client = inject(GameClient);
-  protected readonly names = CHAIN_NAMES;
+  protected readonly names = Constants.CHAIN_NAMES;
 }

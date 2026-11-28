@@ -7,11 +7,10 @@ import {
   signal,
 } from '@angular/core';
 import {
+  type AcquireGameMode,
   bonusTable,
-  CHAIN_NAMES,
   type ChainId,
-  CHAINS,
-  type GameMode,
+  Constants,
   rankPlayers,
 } from 'engine/acquire';
 
@@ -271,18 +270,18 @@ import {
   `,
 })
 export class ScoreboardPage {
-  protected readonly chains = CHAINS;
+  protected readonly chains = Constants.CHAINS;
   protected readonly lookupSize = signal(2);
   protected readonly state = signal<ScoreboardState>(
     emptyScoreboard(),
   );
   protected readonly lookup = computed(() =>
-    CHAINS.map((chain) => ({
+    Constants.CHAINS.map((chain) => ({
       chain,
       ...bonusTable(chain, this.lookupSize(), this.state().mode),
     })),
   );
-  protected readonly names = CHAIN_NAMES;
+  protected readonly names = Constants.CHAIN_NAMES;
   protected readonly problems = computed(() =>
     warnings(this.state()),
   );
@@ -389,7 +388,7 @@ export class ScoreboardPage {
     }));
   }
 
-  protected setMode(mode: GameMode): void {
+  protected setMode(mode: AcquireGameMode): void {
     this.state.update((s) => ({ ...s, mode }));
   }
 

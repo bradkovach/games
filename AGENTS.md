@@ -38,6 +38,12 @@ npm run ui:check                  # after npm run build
 - Preferences are per browser via `PreferencesService`; they
   are never sent to the server. Game-specific navigation uses
   `acquire.hideNav` and `prompts.hideNav`.
+- Zod schema and extracted types can share the same name. There is no need to use `-Schema` or similar suffix.
+
+  ```typescript
+  const StartCommand = z.string();
+  type StartCommand = z.infer<typeof StartCommand>;
+  ```
 
 ## Testing tools
 

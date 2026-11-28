@@ -1,8 +1,4 @@
-import {
-  type ChainId,
-  HAND_SIZE,
-  MAX_PURCHASE,
-} from './constants';
+import { HAND_SIZE, MAX_PURCHASE } from './constants';
 import { computeBonuses, sharePrice } from './pricing';
 import {
   adjacentChains,
@@ -15,43 +11,45 @@ import {
   unincorporatedGroup,
 } from './rules';
 import {
-  type AcquireSettings,
-  type Command,
-  CommandSchema,
-  type GameEvent,
-  type Phase,
-  type PlayerInfo,
+  AcquireSettings,
+  ChainCounts,
+  ChainId,
+  Commands,
+  Events,
+  Phases,
+  PlayerInfo,
+  TileAddress,
 } from './schemas';
 import { finalScore } from './scoring';
 import {
+  type AcquireState,
   activeChains,
   apply,
   chainSize,
   chainSizes,
-  type GameState,
   initialState,
   remainingTiles,
 } from './state';
-import { compareTiles, type TileId } from './tiles';
+import { compareTiles } from './tiles';
 
 export type DecideResult =
   | { error: string; ok: false }
-  | { events: GameEvent[]; ok: true };
+  | { events: Events.Any[]; ok: true };
 
 /** Returns a float in [0, 1). Only the server supplies this. */
 export type RandomSource = () => number;
 
 type MergeContext = Omit<
-  Extract<Phase, { kind: 'disposeStock' }>,
+  Phases.DisposeStock,
   'kind' | 'playerId' | 'queue'
 >;
 
 /** Accumulates events while keeping a working copy of state. */
 class Emitter {
-  readonly events: GameEvent[] = [];
+  readonly events: Events.Any[] = [];
 
   constructor(
-    public state: GameState,
+    public state: AcquireState,
     private readonly random: RandomSource,
   ) {}
 
@@ -65,12 +63,12 @@ class Emitter {
     return true;
   }
 
-  emit(event: GameEvent): void {
+  emit(event: Events.Any): void {
     this.events.push(event);
     this.state = apply(this.state, event);
   }
 
-  phase(phase: Phase): void {
+  phase(phase: Phases.Any): void {
     this.emit({ type: 'phaseSet', phase });
   }
 }
@@ -82,12 +80,12 @@ export class RuleError extends Error {}
  * returns the events it produces. Never mutates `state`.
  */
 export function decide(
-  state: GameState,
+  state: AcquireState,
   playerId: string,
   input: unknown,
   random: RandomSource,
 ): DecideResult {
-  const parsed = CommandSchema.safeParse(input);
+  const parsed = Commands.Any.safeParse(input);
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message, ok: false };
   }
@@ -108,13 +106,13 @@ export function startGame(
   settings: AcquireSettings,
   players: PlayerInfo[],
   random: RandomSource,
-): GameEvent[] {
+): Events.Any[] {
   if (players.length < 2 || players.length > 6) {
     fail('Acquire needs 2-6 players');
   }
   const out = new Emitter(initialState(), random);
   out.emit({ type: 'gameStarted', players, settings });
-  const starts: { playerId: string; tile: TileId }[] = [];
+  const starts: { playerId: string; tile: TileAddress }[] = [];
   for (const { id } of players) {
     const pile = remainingTiles(out.state);
     const tile = pile[Math.floor(random() * pile.length)];
@@ -131,14 +129,14 @@ export function startGame(
       out.draw(id);
     }
   }
-  out.phase({ playerId: first, kind: 'placeTile' });
+  out.phase({ kind: 'placeTile', playerId: first });
   return out.events;
 }
 
 function continueMerge(
   out: Emitter,
   mergemaker: string,
-  tile: TileId,
+  tile: TileAddress,
   survivor: ChainId,
   remaining: ChainId[],
 ) {
@@ -148,7 +146,7 @@ function continueMerge(
       survivor,
       tiles: unincorporatedGroup(out.state, tile),
     });
-    return out.phase({ playerId: mergemaker, kind: 'buyStock' });
+    return out.phase({ kind: 'buyStock', playerId: mergemaker });
   }
   const sizes = chainSizes(out.state);
   const largest = Math.max(...remaining.map((c) => sizes[c]));
@@ -157,9 +155,9 @@ function continueMerge(
   );
   if (candidates.length > 1) {
     return out.phase({
+      kind: 'chooseAcquired',
       playerId: mergemaker,
       candidates,
-      kind: 'chooseAcquired',
       remaining,
       survivor,
       tile,
@@ -177,7 +175,7 @@ function continueMerge(
 
 function disposeStock(
   out: Emitter,
-  phase: Extract<Phase, { kind: 'disposeStock' }>,
+  phase: Phases.DisposeStock,
   sell: number,
   trade: number,
 ) {
@@ -240,11 +238,14 @@ function endGame(out: Emitter) {
 function endTurn(
   out: Emitter,
   playerId: string,
-  command: Extract<Command, { type: 'endTurn' }>,
+  command: Commands.EndTurn,
 ) {
-  const purchases = Object.entries(command.purchases).filter(
-    ([, count]) => count > 0,
-  ) as [ChainId, number][];
+  const purchases = Object.entries({
+    ...command.purchases,
+  }).filter(([, count]) => count && count > 0) as [
+    ChainId,
+    number,
+  ][];
   const total = purchases.reduce(
     (sum, [, count]) => sum + count,
     0,
@@ -272,7 +273,7 @@ function endTurn(
       type: 'stockPurchased',
       playerId,
       cost,
-      purchases: Object.fromEntries(purchases),
+      purchases: Object.fromEntries(purchases) as ChainCounts,
     });
   }
 
@@ -297,7 +298,7 @@ function endTurn(
 
   const ids = out.state.players.map((p) => p.id);
   const next = ids[(ids.indexOf(playerId) + 1) % ids.length];
-  out.phase({ playerId: next, kind: 'placeTile' });
+  out.phase({ kind: 'placeTile', playerId: next });
 }
 
 function fail(message: string): never {
@@ -307,7 +308,7 @@ function fail(message: string): never {
 function handle(
   out: Emitter,
   playerId: string,
-  command: Command,
+  command: Commands.Any,
 ) {
   const { phase } = out.state;
   if (phase.kind === 'notStarted' || phase.kind === 'gameOver') {
@@ -320,7 +321,7 @@ function handle(
   switch (command.type) {
     case 'chooseAcquired':
       if (phase.kind !== 'chooseAcquired') {
-        fail('Unexpected command');
+        return fail('Unexpected command');
       }
       if (!phase.candidates.includes(command.chain)) {
         fail('That chain cannot be acquired next');
@@ -397,7 +398,7 @@ function handle(
         founderShare,
         tiles,
       });
-      return out.phase({ playerId, kind: 'buyStock' });
+      return out.phase({ kind: 'buyStock', playerId });
     }
     case 'passPlacement':
       if (phase.kind !== 'placeTile') {
@@ -407,7 +408,7 @@ function handle(
         fail('You have a playable tile');
       }
       out.emit({ type: 'placementPassed', playerId });
-      return out.phase({ playerId, kind: 'buyStock' });
+      return out.phase({ kind: 'buyStock', playerId });
     case 'placeTile':
       if (phase.kind !== 'placeTile') {
         fail('Unexpected command');
@@ -425,8 +426,8 @@ function nextHolder(
   if (playerId) {
     return out.phase({
       ...context,
-      playerId,
       kind: 'disposeStock',
+      playerId,
       queue,
     });
   }
@@ -447,7 +448,7 @@ function nextHolder(
 function placeTile(
   out: Emitter,
   playerId: string,
-  tile: TileId,
+  tile: TileAddress,
 ) {
   if (!out.state.hands[playerId].includes(tile)) {
     fail('That tile is not in your hand');
@@ -463,16 +464,16 @@ function placeTile(
 
   switch (placement.kind) {
     case 'found':
-      return out.phase({ playerId, kind: 'foundChain', tile });
+      return out.phase({ kind: 'foundChain', playerId, tile });
     case 'grow':
       out.emit({
         type: 'chainGrown',
         chain: placement.chain,
         tiles: placement.group,
       });
-      return out.phase({ playerId, kind: 'buyStock' });
+      return out.phase({ kind: 'buyStock', playerId });
     case 'independent':
-      return out.phase({ playerId, kind: 'buyStock' });
+      return out.phase({ kind: 'buyStock', playerId });
     case 'merge': {
       out.emit({
         type: 'mergeStarted',
@@ -489,9 +490,9 @@ function placeTile(
       );
       if (candidates.length > 1) {
         return out.phase({
+          kind: 'chooseSurvivor',
           playerId,
           candidates,
-          kind: 'chooseSurvivor',
           tile,
         });
       }
@@ -509,7 +510,7 @@ function placeTile(
 function startAcquisition(
   out: Emitter,
   mergemaker: string,
-  tile: TileId,
+  tile: TileAddress,
   survivor: ChainId,
   acquired: ChainId,
   remaining: ChainId[],

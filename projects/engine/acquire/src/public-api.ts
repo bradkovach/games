@@ -2,7 +2,7 @@
  * Public API Surface of engine/acquire
  */
 
-export * from './lib/constants';
+export * as Constants from './lib/constants';
 export * from './lib/decide';
 export * from './lib/engine';
 export * from './lib/moves';
