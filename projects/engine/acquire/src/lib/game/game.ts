@@ -8,21 +8,15 @@ import type {
 
 import { seatsFrom } from '../rules';
 import { Commands, Events } from '../schemas';
-import {
-  type AcquireState,
-  initialState,
-  remainingTiles,
-} from '../state';
+import { initialState, remainingTiles } from '../state';
 import { compareTiles } from '../tiles';
+import { type AcquireState } from '../types';
 import { playerView, publicView, redactEvent } from '../views';
 import { handlers } from './handlers';
 import { dealHands, requireTurn, setPhase } from './helpers';
 import { reducers } from './reducers';
 
-/**
- * Acquire as a `defineGame` definition. Same rules as the legacy
- * `Game`/`decide`/`apply`, expressed with typed, per-key pieces.
- */
+/** Acquire as a `defineGame` definition. */
 export const acquireGame = defineGame({
   commands: Commands.Any,
   events: Events.Any,
@@ -57,6 +51,11 @@ export const acquireGame = defineGame({
     out.emit({ type: 'gamePlayerOrderSet', order });
     dealHands(out, order);
     setPhase(out, { kind: 'placeTile', playerId: first });
+  })
+  .recover((events): [AcquireSettings, PlayerInfo[]] => {
+    const started = events.find((e) => e.type === 'gameStarted');
+    ensure(started, 'Log has no gameStarted event');
+    return [started.settings, started.players];
   })
   .views({
     events: ({ events }, viewer: null | string) =>

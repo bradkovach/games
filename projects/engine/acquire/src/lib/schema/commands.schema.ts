@@ -9,7 +9,7 @@ import { FoundChainCommand } from './commands/found-chain';
 import { PassPlacementCommand } from './commands/pass-placement';
 import { PlaceTileCommand } from './commands/place-tile';
 
-/** Player intents. Shape is validated here; legality in `decide`. */
+/** Player intents. Shape is validated here; legality in the handlers. */
 export const ChooseAcquired = ChooseAcquiredCommand;
 export type ChooseAcquired = z.infer<typeof ChooseAcquired>;
 

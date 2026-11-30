@@ -4,8 +4,9 @@ A digital version of the Acquire board game, plus a scoreboard
 for scoring in-person games.
 
 - `projects/engine` is a pure TypeScript rules engine. Commands
-  are validated with Zod. `decide()` turns a command into events,
-  and `apply()`/`replay()` reduce those events into game state.
+  are validated with Zod. `acquireGame` (built with `defineGame`)
+  turns a command into events, and its reducers fold those events
+  into game state; `restore(events)` replays a stored log.
   Random tile draws are recorded in the events, so a game log
   replays exactly. `playerView`, `publicView` and `redactEvent`
   build each viewer's projection, which hides cash and stock

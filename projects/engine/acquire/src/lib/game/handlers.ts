@@ -25,12 +25,8 @@ import {
   tileStatus,
   unincorporatedGroup,
 } from '../rules';
-import {
-  type AcquireState,
-  activeChains,
-  chainSize,
-  chainSizes,
-} from '../state';
+import { activeChains, chainSize, chainSizes } from '../state';
+import { type AcquireState } from '../types';
 import {
   continueMerge,
   draw,

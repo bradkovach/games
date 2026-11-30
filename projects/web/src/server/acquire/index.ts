@@ -1,10 +1,10 @@
 import type Database from 'better-sqlite3';
 
 import {
+  acquireGame,
   AcquireSettings,
   Commands,
   Events,
-  Game,
   redactEvent,
 } from '@bradkovach/engines/acquire';
 import { z } from 'zod';
@@ -22,6 +22,8 @@ import {
 } from './db';
 import { registerMcp } from './mcp/route';
 
+type AcquireInstance = ReturnType<typeof acquireGame.create>;
+
 const PatchSchema = z
   .object({
     mode: z.enum(['classic', 'tycoon']),
@@ -31,68 +33,88 @@ const PatchSchema = z
 
 class AcquireSession implements GameSession {
   get over(): boolean {
-    return this.game.state.phase.kind === 'gameOver';
+    return this.game?.state.phase.kind === 'gameOver';
   }
   get started(): boolean {
-    return this.game.events.length > 0;
+    return this.game !== undefined;
   }
 
-  private readonly game: Game;
+  private game: AcquireInstance | undefined;
 
   constructor(
     private readonly db: Database.Database,
     private readonly tableId: string,
-    random: () => number,
+    private readonly random: () => number,
   ) {
-    this.game = new Game(
-      getEventsByTableId(db, tableId),
-      random,
-    );
+    const events = getEventsByTableId(db, tableId);
+    if (events.length > 0) {
+      this.game = acquireGame.restore(events, { random });
+    }
   }
 
   dispatch(
     playerId: string,
     command: Commands.AnyInput,
   ): Events.Any[] {
-    return this.persist(() =>
-      this.game.dispatch(playerId, command),
-    );
+    const game = this.running();
+    const result = game.dispatch(playerId, command);
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    this.persist(game, result.events);
+    return result.events;
   }
 
   start(
     settings: unknown,
     players: { id: string; name: string }[],
   ): Events.Any[] {
-    return this.persist(() =>
-      this.game.start(settings as AcquireSettings, players),
+    if (this.game) {
+      throw new Error('Game already started');
+    }
+    const game = acquireGame.create(
+      [settings as AcquireSettings, players],
+      { random: this.random },
     );
+    this.game = game;
+    this.persist(game, game.events);
+    return [...game.events];
   }
 
   state(playerId: null | string, events: readonly unknown[]) {
+    const game = this.running();
     return {
       events: (events as Events.Any[]).map((e) =>
         redactEvent(e, playerId),
       ),
-      seq: this.game.events.length,
+      seq: game.events.length,
       view: playerId
-        ? this.game.playerView(playerId)
-        : this.game.publicView(),
+        ? game.view('player', playerId)
+        : game.view('public'),
     };
   }
 
   tail(count: number): readonly Events.Any[] {
-    return this.game.events.slice(-count);
+    return this.game?.events.slice(-count) ?? [];
   }
 
-  private persist(run: () => Events.Any[]): Events.Any[] {
-    const events = run();
+  private persist(
+    game: AcquireInstance,
+    events: readonly Events.Any[],
+  ): void {
     appendEvents(
       this.db,
       this.tableId,
-      this.game.events.length - events.length,
+      game.events.length - events.length,
       events,
     );
-    return events;
+  }
+
+  private running(): AcquireInstance {
+    if (!this.game) {
+      throw new Error('Game not started');
+    }
+    return this.game;
   }
 }
 

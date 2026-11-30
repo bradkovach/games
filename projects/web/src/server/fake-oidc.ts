@@ -17,7 +17,7 @@ export interface FakeOidc {
   issuer: string;
   /** Signs an ID token; override claims to make bad ones. */
   mint(
-    user?: { id?: string; name?: string; email?: string; },
+    user?: { id?: string; name?: string; email?: string },
     options?: {
       audience?: string;
       expiresIn?: string;

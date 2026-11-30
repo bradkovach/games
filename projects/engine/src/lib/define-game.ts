@@ -47,6 +47,8 @@ export interface GameRules<
   events: z.ZodType<Event>;
   handlers: CommandHandlers<State, Command, Event>;
   initial: (...args: Args) => State;
+  /** Recovers the args of `initial` from a logged game. */
+  recover?: (events: readonly Event[]) => Args;
   reducers: EventReducers<State, Event>;
   setup?: (
     ctx: EmitContext<State, Event>,
@@ -134,18 +136,31 @@ export class GameDefinition<
     return game;
   }
 
-  /** Rebuilds a game from its log. Nothing is re-rolled. */
+  /**
+   * Rebuilds a game from its log. Nothing is re-rolled. The args of
+   * `initial` come from `recover`, or are empty without one.
+   */
   restore(
-    args: Args,
     events: readonly Event[],
     options: CreateOptions,
   ): GameInstance<State, CommandIn, Command, Event, Views> {
-    const { initial, reducers } = this.parts;
+    const { initial, recover, reducers } = this.parts;
+    const args = recover
+      ? recover(events)
+      : ([] as unknown as Args);
     const state = events.reduce(
       (current, event) => reduce(reducers, current, event),
       initial(...args),
     );
     return this.instance(state, events, options);
+  }
+
+  /** Resumes from a known state with an empty log, e.g. a fixture. */
+  resume(
+    state: State,
+    options: CreateOptions,
+  ): GameInstance<State, CommandIn, Command, Event, Views> {
+    return this.instance(state, [], options);
   }
 
   private instance(
@@ -338,6 +353,16 @@ function afterSetup<
 >(base: GameRules<State, Args, CommandIn, Command, Event>) {
   return {
     build: () => finish(base, {}),
+    /** Optional: how `restore` finds the args of `initial` in a log. */
+    recover(recover: (events: readonly Event[]) => Args) {
+      const next = { ...base, recover };
+      return {
+        build: () => finish(next, {}),
+        views: <const Views extends ViewMap<State, Event>>(
+          views: Views,
+        ) => finish(next, views),
+      };
+    },
     /** Last: named, typed read models. Redaction belongs here. */
     views: <const Views extends ViewMap<State, Event>>(
       views: Views,

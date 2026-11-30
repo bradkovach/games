@@ -70,7 +70,8 @@ import { TickerComponent } from '../../ticker/ticker';
         {{ names[d.survivor] }}
       </h3>
       <p>
-        You hold {{ d.owned }} {{ names[d.acquired] }} shares.
+        You hold {{ d.owned }} {{ names[d.acquired] }} shares
+        worth \${{ d.owned * d.price | number: '1.0-0' }}.
       </p>
       <dl class="prices">
         <dt>

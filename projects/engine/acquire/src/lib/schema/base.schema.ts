@@ -6,6 +6,7 @@ import {
   CHAINS,
   GAME_MODES,
   TIERS,
+  TILE_STATUS,
 } from '../constants';
 
 export const AcquireGameMode = z.enum(
@@ -70,3 +71,5 @@ export const AcquireResults = z.object({
   winners: z.array(PlayerId),
 });
 export type AcquireResults = z.infer<typeof AcquireResults>;
+export const TileStatus = z.enum(TILE_STATUS);
+export type TileStatus = z.infer<typeof TileStatus>;

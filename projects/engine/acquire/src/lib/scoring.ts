@@ -1,23 +1,8 @@
-import type {
-  AcquireResults,
-  ChainId,
-  PlayerId,
-} from './schemas';
+import type { AcquireResults, PlayerId } from './schemas';
 
 import { CHAINS } from './constants';
 import { computeBonuses, sharePrice } from './pricing';
-import { type AcquireGameMode } from './schemas';
-
-export interface ScoreInput {
-  /** Tile count per chain; chains smaller than 2 are inactive. */
-  chainSizes: Partial<Record<ChainId, number>>;
-  mode: AcquireGameMode;
-  players: {
-    id: PlayerId;
-    cash: number;
-    holdings: Partial<Record<ChainId, number>>;
-  }[];
-}
+import { ScoreInput } from './types';
 
 /**
  * End-of-game scoring: pay bonuses for every active chain, then

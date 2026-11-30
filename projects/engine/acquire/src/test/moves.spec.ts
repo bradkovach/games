@@ -1,6 +1,7 @@
+import { acquireGame } from '../lib/game/game';
 import { legalMoves } from '../lib/moves';
 import { ChainId, Phases, TileAddress } from '../lib/schemas';
-import { AcquireState, apply, initialState } from '../lib/state';
+import { AcquireState } from '../lib/state';
 import { playerView } from '../lib/views';
 
 function line(
@@ -27,14 +28,19 @@ function makeState(
     stock?: Partial<Record<ChainId, number>>;
   },
 ): AcquireState {
-  const state = apply(initialState(), {
-    type: 'gameStarted',
-    players: [
-      { id: 'a', name: 'a' },
-      { id: 'b', name: 'b' },
+  const { state } = acquireGame.restore(
+    [
+      {
+        type: 'gameStarted',
+        players: [
+          { id: 'a', name: 'a' },
+          { id: 'b', name: 'b' },
+        ],
+        settings: { mode: 'classic', secretHoldings: true },
+      },
     ],
-    settings: { mode: 'classic', secretHoldings: true },
-  });
+    { random: Math.random },
+  );
   return {
     ...state,
     bank: { ...state.bank, ...options.bank },

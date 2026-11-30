@@ -1,5 +1,4 @@
-import { decide, startGame } from '../lib/decide';
-import { Game } from '../lib/engine';
+import { acquireGame } from '../lib/game/game';
 import { mergedSize } from '../lib/rules';
 import {
   ChainId,
@@ -9,11 +8,8 @@ import {
 } from '../lib/schemas';
 import {
   AcquireState,
-  apply,
   chainSize,
-  initialState,
   remainingTiles,
-  replay,
 } from '../lib/state';
 import {
   playerView,
@@ -37,7 +33,9 @@ function attempt(
   playerId: string,
   command: Commands.Any,
 ) {
-  return decide(state, playerId, command, seeded(1));
+  return acquireGame
+    .resume(state, { random: seeded(1) })
+    .dispatch(playerId, command);
 }
 
 function line(
@@ -59,14 +57,19 @@ function makeState(options: {
   phase?: Phases.Any;
   secret?: boolean;
 }): AcquireState {
-  const state = apply(initialState(), {
-    type: 'gameStarted',
-    players: PLAYERS,
-    settings: {
-      mode: 'classic',
-      secretHoldings: options.secret ?? false,
-    },
-  });
+  const { state } = acquireGame.restore(
+    [
+      {
+        type: 'gameStarted',
+        players: PLAYERS,
+        settings: {
+          mode: 'classic',
+          secretHoldings: options.secret ?? false,
+        },
+      },
+    ],
+    { random: seeded(1) },
+  );
   return {
     ...state,
     board: options.board ?? {},
@@ -80,21 +83,20 @@ function run(
   playerId: string,
   command: Commands.Any,
 ): AcquireState {
-  const result = attempt(state, playerId, command);
+  const game = acquireGame.resume(state, { random: seeded(1) });
+  const result = game.dispatch(playerId, command);
   if (!result.ok) {
     throw new Error(result.error);
   }
-  return result.events.reduce(apply, state);
+  return game.state;
 }
 
-describe('startGame', () => {
+describe('setup', () => {
   it('places setup tiles, orders turns and deals hands', () => {
-    const events = startGame(
-      { mode: 'classic', secretHoldings: false },
-      PLAYERS,
-      seeded(42),
+    const { state } = acquireGame.create(
+      [{ mode: 'classic', secretHoldings: false }, PLAYERS],
+      { random: seeded(42) },
     );
-    const state = replay(events);
     expect(Object.keys(state.board)).toHaveLength(3);
     for (const { id } of PLAYERS) {
       expect(state.hands[id]).toHaveLength(6);
@@ -108,22 +110,24 @@ describe('startGame', () => {
   });
 
   it('is reproducible from the event log', () => {
-    const game = new Game([], seeded(7));
-    game.start(
-      { mode: 'tycoon', secretHoldings: true },
-      PLAYERS,
+    const game = acquireGame.create(
+      [{ mode: 'tycoon', secretHoldings: true }, PLAYERS],
+      { random: seeded(7) },
     );
     const first = game.state.phase;
     if (first.kind !== 'placeTile') {
       throw new Error('bad phase');
     }
-    const hand = game.playerView(first.playerId).me.hand;
+    const hand = game.view('player', first.playerId).me.hand;
     const tile = hand.find((t) => t.status === 'playable')!.tile;
     game.dispatch(first.playerId, {
       type: 'placeTile',
       tile,
     });
-    expect(new Game(game.events).state).toEqual(game.state);
+    expect(
+      acquireGame.restore(game.events, { random: seeded(7) })
+        .state,
+    ).toEqual(game.state);
   });
 });
 

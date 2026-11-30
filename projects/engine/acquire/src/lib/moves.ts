@@ -3,51 +3,7 @@ import type { PlayerView } from './views';
 import { CHAINS, MAX_PURCHASE } from './constants';
 import { ChainId, TileAddress } from './schemas';
 import { neighbors } from './tiles';
-
-export interface BuyOption {
-  bank: number;
-  chain: ChainId;
-  /** Most shares of this chain alone the player can afford. */
-  max: number;
-  price: number;
-}
-
-export interface DisposeOption {
-  acquired: ChainId;
-  /** Shares of the acquired chain the player holds. */
-  owned: number;
-  price: number;
-  survivor: ChainId;
-  /** Largest even trade the survivor's bank can cover. */
-  tradeMax: number;
-}
-
-/** What a seated player may do right now, from their view. */
-export interface LegalMoves {
-  buy?: {
-    /** Whether any chain is on the board at all. */
-    anyActive: boolean;
-    cash: number;
-    chains: BuyOption[];
-    max: number;
-  };
-  declareEnd: boolean;
-  dispose?: DisposeOption;
-  found?: ChainId[];
-  /** True when the game is waiting on this player. */
-  myTurn: boolean;
-  pass?: boolean;
-  phase: PlayerView['phase']['kind'];
-  pickAcquired?: ChainId[];
-  pickSurvivor?: ChainId[];
-  place?: TilePlay[];
-}
-
-export interface TilePlay {
-  chains: ChainId[];
-  effect: 'found' | 'grow' | 'independent' | 'merge';
-  tile: TileAddress;
-}
+import { LegalMoves, TilePlay } from './types';
 
 export function legalMoves(view: PlayerView): LegalMoves {
   const { me, phase } = view;

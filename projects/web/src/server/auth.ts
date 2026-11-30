@@ -17,7 +17,7 @@ import { HttpError } from './tables/hub';
 export type AuthResult =
   | { kind: 'anonymous' }
   | { kind: 'host'; user: Me }
-  | { kind: 'pin'; tableId: string; code: string; }
+  | { kind: 'pin'; tableId: string; code: string }
   | { kind: 'token'; seat: SeatRow };
 
 /** The lookups strategies need; the app wires these to the hub. */

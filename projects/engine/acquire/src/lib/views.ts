@@ -11,16 +11,10 @@ import type {
 
 import { CHAINS, SAFE_SIZE } from './constants';
 import { sharePrice } from './pricing';
-import {
-  canDeclareEnd,
-  tileStatus,
-  type TileStatus,
-} from './rules';
-import {
-  type AcquireState,
-  chainSizes,
-  remainingTiles,
-} from './state';
+import { canDeclareEnd, tileStatus } from './rules';
+import { type TileStatus } from './schema/base.schema';
+import { chainSizes, remainingTiles } from './state';
+import { type AcquireState } from './types';
 
 export interface ChainSummary {
   active: boolean;

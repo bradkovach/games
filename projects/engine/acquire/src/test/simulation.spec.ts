@@ -1,8 +1,10 @@
 import { CHAINS, SHARES_PER_CHAIN } from '../lib/constants';
-import { Game } from '../lib/engine';
+import { acquireGame } from '../lib/game/game';
 import { availableChains } from '../lib/rules';
 import { Commands } from '../lib/schemas';
 import { activeChains } from '../lib/state';
+
+type Game = ReturnType<typeof acquireGame.create>;
 
 function chooseCommand(game: Game, random: () => number) {
   const { state } = game;
@@ -10,12 +12,12 @@ function chooseCommand(game: Game, random: () => number) {
   if (phase.kind === 'notStarted' || phase.kind === 'gameOver') {
     throw new Error('No move');
   }
-  const me = game.playerView(phase.playerId).me;
+  const me = game.view('player', phase.playerId).me;
   let command: Commands.AnyInput;
   switch (phase.kind) {
     case 'buyStock': {
       if (
-        game.publicView().canDeclareEnd &&
+        game.view('public').canDeclareEnd &&
         !state.endDeclared
       ) {
         command = { type: 'declareEnd' };
@@ -93,13 +95,15 @@ describe('random full games', () => {
           name: `P${i}`,
         }),
       );
-      const game = new Game([], random);
-      game.start(
-        {
-          mode: seed % 2 ? 'classic' : 'tycoon',
-          secretHoldings: true,
-        },
-        players,
+      const game = acquireGame.create(
+        [
+          {
+            mode: seed % 2 ? 'classic' : 'tycoon',
+            secretHoldings: true,
+          },
+          players,
+        ],
+        { random },
       );
       let steps = 0;
       while (
@@ -110,11 +114,11 @@ describe('random full games', () => {
           game,
           random,
         );
-        try {
-          game.dispatch(playerId, command);
-        } catch {
+        if (!game.dispatch(playerId, command).ok) {
           // Random purchases may be unaffordable; end turn plainly.
-          game.dispatch(playerId, { type: 'endTurn' });
+          expect(
+            game.dispatch(playerId, { type: 'endTurn' }).ok,
+          ).toBe(true);
         }
         steps++;
         for (const chain of CHAINS) {
@@ -136,7 +140,9 @@ describe('random full games', () => {
       expect(game.state.results?.winners.length).toBeGreaterThan(
         0,
       );
-      expect(new Game(game.events).state).toEqual(game.state);
+      expect(
+        acquireGame.restore(game.events, { random }).state,
+      ).toEqual(game.state);
     });
   }
 });

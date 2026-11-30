@@ -1,4 +1,3 @@
-import { Game } from '../lib/engine';
 import { acquireGame } from '../lib/game/game';
 import { availableChains } from '../lib/rules';
 import { Commands } from '../lib/schemas';
@@ -82,6 +81,33 @@ function pick<T>(items: readonly T[], random: () => number): T {
   return items[Math.floor(random() * items.length)];
 }
 
+/** Plays a seeded bot game to its end. */
+function playOut(seed: number) {
+  const players = Array.from(
+    { length: 2 + (seed % 5) },
+    (_, i) => ({ id: `p${i}`, name: `P${i}` }),
+  );
+  const settings = {
+    mode: seed % 2 ? ('classic' as const) : ('tycoon' as const),
+    secretHoldings: seed % 3 === 0,
+  };
+  const bot = seeded(seed * 101);
+  const game = acquireGame.create([settings, players], {
+    random: seeded(seed),
+  });
+  for (
+    let steps = 0;
+    game.state.phase.kind !== 'gameOver' && steps < 5000;
+    steps++
+  ) {
+    const move = nextMove(game.state, bot)!;
+    if (!game.dispatch(move.playerId, move.command).ok) {
+      game.dispatch(move.playerId, { type: 'endTurn' });
+    }
+  }
+  return { game, players };
+}
+
 function seeded(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -91,72 +117,28 @@ function seeded(seed: number) {
   };
 }
 
-describe('acquireGame parity with the legacy Game', () => {
+describe('acquireGame', () => {
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    it(`matches events and views for seed ${seed}`, () => {
-      const players = Array.from(
-        { length: 2 + (seed % 5) },
-        (_, i) => ({ id: `p${i}`, name: `P${i}` }),
-      );
-      const settings = {
-        mode:
-          seed % 2 ? ('classic' as const) : ('tycoon' as const),
-        secretHoldings: seed % 3 === 0,
-      };
-      const bot = seeded(seed * 101);
-      const legacy = new Game([], seeded(seed));
-      const started = legacy.start(settings, players);
-      const game = acquireGame.create([settings, players], {
-        random: seeded(seed),
-      });
-      expect(game.events).toEqual(started);
-
-      for (
-        let steps = 0;
-        game.state.phase.kind !== 'gameOver' && steps < 5000;
-        steps++
-      ) {
-        const move = nextMove(legacy.state, bot)!;
-        const attempt = (command: Commands.AnyInput) => {
-          try {
-            return legacy.dispatch(move.playerId, command);
-          } catch (error) {
-            return (error as Error).message;
-          }
-        };
-        let command = move.command;
-        let expected = attempt(command);
-        if (typeof expected === 'string') {
-          const refused = game.dispatch(move.playerId, command);
-          expect(refused).toEqual({
-            error: expected,
-            ok: false,
-          });
-          command = { type: 'endTurn' };
-          expected = attempt(command);
-        }
-        const result = game.dispatch(move.playerId, command);
-        expect(result).toEqual({ events: expected, ok: true });
-        expect(game.state).toEqual(legacy.state);
-      }
-
+    it(`replays seed ${seed} deterministically`, () => {
+      const { game, players } = playOut(seed);
       expect(game.state.phase.kind).toBe('gameOver');
-      expect(game.view('public')).toEqual(legacy.publicView());
+      expect(playOut(seed).game.events).toEqual(game.events);
+
+      const restored = acquireGame.restore(game.events, {
+        random: seeded(0),
+      });
+      expect(restored.state).toEqual(game.state);
+      expect(restored.view('public')).toEqual(
+        game.view('public'),
+      );
       for (const { id } of players) {
-        expect(game.view('player', id)).toEqual(
-          legacy.playerView(id),
+        expect(restored.view('player', id)).toEqual(
+          game.view('player', id),
         );
       }
       expect(game.view('events', 'p0')).toEqual(
-        legacy.events.map((e) => redactEvent(e, 'p0')),
+        game.events.map((e) => redactEvent(e, 'p0')),
       );
-
-      const restored = acquireGame.restore(
-        [settings, players],
-        game.events,
-        { random: seeded(0) },
-      );
-      expect(restored.state).toEqual(game.state);
     });
   }
 

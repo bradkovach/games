@@ -1,7 +1,7 @@
 import { draft, type EventReducers } from '@bradkovach/engines';
 
 import type { ChainId, Events, TileAddress } from '../schemas';
-import type { AcquireState } from '../state';
+import type { AcquireState } from '../types';
 
 import { STARTING_CASH } from '../constants';
 import { emptyCounts } from '../state';

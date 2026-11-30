@@ -1,20 +1,14 @@
-import { z } from 'zod';
-
-import {
-  CHAINS,
-  END_SIZE,
-  SAFE_SIZE,
-  TILE_STATUS,
-} from './constants';
+import { CHAINS, END_SIZE, SAFE_SIZE } from './constants';
+import { TileStatus } from './schema/base.schema';
 import { ChainId, PlayerId, TileAddress } from './schemas';
 import {
-  type AcquireState,
   activeChains,
   chainSize,
   chainSizes,
   remainingTiles,
 } from './state';
 import { neighbors } from './tiles';
+import { type AcquireState } from './types';
 
 export type Placement =
   | { kind: 'dead' }
@@ -23,9 +17,6 @@ export type Placement =
   | { kind: 'independent' }
   | { kind: 'merge'; chains: ChainId[] }
   | { kind: 'unplayable' };
-
-export const TileStatus = z.enum(TILE_STATUS);
-export type TileStatus = z.infer<typeof TileStatus>;
 
 export function adjacentChains(
   state: AcquireState,
