@@ -1,13 +1,13 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   ChainCounts,
   ChainId,
   Commands,
   legalMoves,
   TileAddress,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
 import type { TableHub } from '../../tables/hub';
@@ -492,10 +492,7 @@ export function createAgentServer(
     {
       discardDead: z.boolean().default(true),
       purchases: z
-        .partialRecord(
-          ChainId,
-          z.number().int().min(0).max(3),
-        )
+        .partialRecord(ChainId, z.number().int().min(0).max(3))
         .default({})
         .describe(
           'Shares to buy per chain, e.g. {"tower": 2, "imperial": 1}',

@@ -1,4 +1,7 @@
-import type { TileAddress, TileStatus } from 'engine/acquire';
+import type {
+  TileAddress,
+  TileStatus,
+} from '@bradkovach/engines/acquire';
 
 import {
   ChangeDetectionStrategy,

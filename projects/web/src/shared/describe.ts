@@ -1,4 +1,8 @@
-import { ChainId, Constants, Events } from 'engine/acquire';
+import {
+  ChainId,
+  Constants,
+  Events,
+} from '@bradkovach/engines/acquire';
 
 const chain = (id: ChainId) => Constants.CHAIN_NAMES[id];
 const money = (n: number) => `$${n.toLocaleString()}`;
@@ -17,33 +21,29 @@ export function describeEvent(
       const label = event.final ? 'Final bonuses' : 'Bonuses';
       return `${label} for ${chain(event.chain)}: ${paid || 'none'}`;
     }
-    case 'chainAcquired':
-      return `${chain(event.survivor)} acquired ${chain(event.chain)}`;
     case 'chainFounded':
       return `${who(event.playerId)} founded ${chain(event.chain)}`;
-    case 'chainGrown':
-      return `${chain(event.chain)} grew to include ${event.tiles.join(', ')}`;
-    case 'endDeclared':
+    case 'gameEndDeclared':
       return `${who(event.playerId)} declared the game over`;
     case 'gameEnded':
       return `Game over! Winner: ${event.results.winners.map(who).join(' & ')}`;
+    case 'gamePhaseSet':
+    case 'gamePlayerOrderSet':
+    case 'mergeCompleted':
+    case 'tileDrawn':
+      return null;
     case 'gameStarted':
       return `Game started (${event.settings.mode} mode${
         event.settings.secretHoldings ? ', secret holdings' : ''
       })`;
-    case 'mergeCompleted':
-    case 'phaseSet':
-    case 'tileDrawn':
-    case 'turnOrderSet':
-      return null;
+    case 'mergeChainAcquired':
+      return `${chain(event.survivor)} acquired ${chain(event.chain)}`;
+    case 'mergeChainExpanded':
+      return `${chain(event.chain)} grew to include ${event.tiles.join(', ')}`;
     case 'mergeStarted':
       return `${who(event.playerId)} merged ${event.chains
         .map(chain)
         .join(' + ')} with ${event.tile}`;
-    case 'placementPassed':
-      return `${who(event.playerId)} had no playable tile`;
-    case 'startTileDrawn':
-      return `${who(event.playerId)} drew ${event.tile} for turn order`;
     case 'stockDisposed':
       return event.sell === undefined
         ? `${who(event.playerId)} handled their ${chain(event.chain)} stock`
@@ -60,5 +60,9 @@ export function describeEvent(
       return `${who(event.playerId)} placed ${event.tile}`;
     case 'tilesDiscarded':
       return `${who(event.playerId)} discarded ${event.tiles.join(', ')}`;
+    case 'turnPassed':
+      return `${who(event.playerId)} had no playable tile`;
+    case 'turnStarted':
+      return `${who(event.playerId)} drew ${event.tile} for turn order`;
   }
 }

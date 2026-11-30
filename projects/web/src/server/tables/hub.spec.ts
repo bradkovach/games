@@ -1,4 +1,7 @@
-import type { PlayerView, PublicView } from 'engine/acquire';
+import {
+  PlayerView,
+  PublicView,
+} from '@bradkovach/engines/acquire';
 
 import type { AcquireServerMessage as ServerMessage } from '../../shared/acquire';
 

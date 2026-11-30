@@ -1,7 +1,7 @@
-import { legalMoves } from './moves';
-import { ChainId, Phases, TileAddress } from './schemas';
-import { AcquireState, apply, initialState } from './state';
-import { playerView } from './views';
+import { legalMoves } from '../lib/moves';
+import { ChainId, Phases, TileAddress } from '../lib/schemas';
+import { AcquireState, apply, initialState } from '../lib/state';
+import { playerView } from '../lib/views';
 
 function line(
   chain: ChainId,

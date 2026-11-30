@@ -69,7 +69,7 @@ class Emitter {
   }
 
   phase(phase: Phases.Any): void {
-    this.emit({ type: 'phaseSet', phase });
+    this.emit({ type: 'gamePhaseSet', phase });
   }
 }
 
@@ -117,13 +117,17 @@ export function startGame(
     const pile = remainingTiles(out.state);
     const tile = pile[Math.floor(random() * pile.length)];
     starts.push({ playerId: id, tile });
-    out.emit({ type: 'startTileDrawn', playerId: id, tile });
+    out.emit({
+      type: 'turnStarted',
+      playerId: id,
+      tile,
+    });
   }
   const first = [...starts].sort((a, b) =>
     compareTiles(a.tile, b.tile),
   )[0].playerId;
   const order = seatsFrom(out.state, first);
-  out.emit({ type: 'turnOrderSet', order });
+  out.emit({ type: 'gamePlayerOrderSet', order });
   for (const id of order) {
     for (let i = 0; i < HAND_SIZE; i++) {
       out.draw(id);
@@ -363,7 +367,10 @@ function handle(
       if (!canDeclareEnd(out.state)) {
         fail('The game end conditions are not met');
       }
-      return out.emit({ type: 'endDeclared', playerId });
+      return out.emit({
+        type: 'gameEndDeclared',
+        playerId,
+      });
     case 'disposeStock':
       if (phase.kind !== 'disposeStock') {
         fail('Unexpected command');
@@ -407,7 +414,7 @@ function handle(
       if (hasPlayableTile(out.state, playerId)) {
         fail('You have a playable tile');
       }
-      out.emit({ type: 'placementPassed', playerId });
+      out.emit({ type: 'turnPassed', playerId });
       return out.phase({ kind: 'buyStock', playerId });
     case 'placeTile':
       if (phase.kind !== 'placeTile') {
@@ -432,7 +439,7 @@ function nextHolder(
     });
   }
   out.emit({
-    type: 'chainAcquired',
+    type: 'mergeChainAcquired',
     chain: context.acquired,
     survivor: context.survivor,
   });
@@ -467,7 +474,7 @@ function placeTile(
       return out.phase({ kind: 'foundChain', playerId, tile });
     case 'grow':
       out.emit({
-        type: 'chainGrown',
+        type: 'mergeChainExpanded',
         chain: placement.chain,
         tiles: placement.group,
       });

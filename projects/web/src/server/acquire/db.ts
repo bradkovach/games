@@ -1,5 +1,8 @@
+import type {
+  AcquireSettings,
+  Events,
+} from '@bradkovach/engines/acquire';
 import type Database from 'better-sqlite3';
-import type { AcquireSettings, Events } from 'engine/acquire';
 
 /** Acquire's extension of the shared `tables` table, plus its log. */
 const SCHEMA = `

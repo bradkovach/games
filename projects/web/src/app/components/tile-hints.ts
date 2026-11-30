@@ -1,4 +1,7 @@
-import type { TileAddress, TileStatus } from 'engine/acquire';
+import type {
+  TileAddress,
+  TileStatus,
+} from '@bradkovach/engines/acquire';
 
 export const TILE_HINTS: Record<TileStatus, string> = {
   dead: 'Dead: would merge two safe chains. Tick “discard dead tiles” when ending your turn to swap it for a new one.',

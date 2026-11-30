@@ -12,7 +12,7 @@ import {
   type ChainId,
   Constants,
   rankPlayers,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import {
   emptyScoreboard,

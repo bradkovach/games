@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ChainId, PlayerId, TileAddress } from '../base.schema';
 
 /** @internal */
+
 export const ChainFoundedEvent = z.object({
   type: z.literal('chainFounded'),
   playerId: PlayerId,

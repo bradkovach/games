@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { PlayerId } from '../base.schema';
 
 /** @internal */
-export const PlacementPassedEvent = z.object({
-  type: z.literal('placementPassed'),
+
+export const GameEndDeclaredEvent = z.object({
+  type: z.literal('gameEndDeclared'),
   playerId: PlayerId,
 });

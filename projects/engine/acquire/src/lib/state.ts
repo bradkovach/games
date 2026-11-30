@@ -50,16 +50,6 @@ export function apply(
     case 'bonusesPaid':
       addPayouts(next.cash, event.payouts);
       break;
-    case 'chainAcquired':
-      for (const [tile, chain] of Object.entries(next.board) as [
-        TileAddress,
-        ChainId | null,
-      ][]) {
-        if (chain === event.chain) {
-          next.board[tile] = event.survivor;
-        }
-      }
-      break;
     case 'chainFounded': {
       const {
         playerId,
@@ -78,18 +68,21 @@ export function apply(
       next.cash[playerId] += founderCash;
       break;
     }
-    case 'chainGrown':
-      for (const tile of event.tiles) {
-        next.board[tile] = event.chain;
-      }
-      break;
-    case 'endDeclared':
+    case 'gameEndDeclared':
       next.endDeclared = true;
       break;
     case 'gameEnded':
       next.results = event.results;
       next.cash = { ...event.results.finalCash };
       break;
+    case 'gamePhaseSet':
+      next.phase = event.phase;
+      break;
+    case 'gamePlayerOrderSet': {
+      const byId = new Map(next.players.map((p) => [p.id, p]));
+      next.players = event.order.map((id) => byId.get(id)!);
+      break;
+    }
     case 'gameStarted':
       next.settings = event.settings;
       next.players = event.players;
@@ -99,19 +92,28 @@ export function apply(
         next.hands[id] = [];
       }
       break;
+    case 'mergeChainAcquired':
+      for (const [tile, chain] of Object.entries(next.board) as [
+        TileAddress,
+        ChainId | null,
+      ][]) {
+        if (chain === event.chain) {
+          next.board[tile] = event.survivor;
+        }
+      }
+      break;
+    case 'mergeChainExpanded':
+      for (const tile of event.tiles) {
+        next.board[tile] = event.chain;
+      }
+      break;
     case 'mergeCompleted':
       for (const tile of event.tiles) {
         next.board[tile] = event.survivor;
       }
       break;
     case 'mergeStarted':
-    case 'placementPassed':
-      break;
-    case 'phaseSet':
-      next.phase = event.phase;
-      break;
-    case 'startTileDrawn':
-      next.board[event.tile] = null;
+    case 'turnPassed':
       break;
     case 'stockDisposed': {
       const { playerId, cash, chain, survivor } = event;
@@ -151,11 +153,9 @@ export function apply(
       ].filter((tile) => !event.tiles.includes(tile));
       next.discarded.push(...event.tiles);
       break;
-    case 'turnOrderSet': {
-      const byId = new Map(next.players.map((p) => [p.id, p]));
-      next.players = event.order.map((id) => byId.get(id)!);
+    case 'turnStarted':
+      next.board[event.tile] = null;
       break;
-    }
   }
   return next;
 }

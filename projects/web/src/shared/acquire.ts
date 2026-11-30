@@ -3,7 +3,7 @@ import type {
   Events,
   PlayerView,
   PublicView,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import type { LobbyInfo, ServerMessage } from './protocol';
 

@@ -1,4 +1,4 @@
-import type { PlayerView } from 'engine/acquire';
+import type { PlayerView } from '@bradkovach/engines/acquire';
 
 export const STOCK = {
   american: 0,

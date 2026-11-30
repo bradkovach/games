@@ -6,7 +6,7 @@ import {
   SAFE_SIZE,
   TILE_STATUS,
 } from './constants';
-import { ChainId, TileAddress } from './schemas';
+import { ChainId, PlayerId, TileAddress } from './schemas';
 import {
   type AcquireState,
   activeChains,
@@ -76,10 +76,12 @@ export function classifyPlacement(
       ? { kind: 'dead' }
       : { kind: 'merge', chains };
   }
+
   const group = unincorporatedGroup(state, tile);
   if (chains.length === 1) {
     return { kind: 'grow', chain: chains[0], group };
   }
+
   if (group.length > 1) {
     return availableChains(state).length > 0
       ? { kind: 'found', group }
@@ -90,7 +92,7 @@ export function classifyPlacement(
 
 export function hasPlayableTile(
   state: AcquireState,
-  playerId: string,
+  playerId: PlayerId,
 ): boolean {
   return (state.hands[playerId] ?? []).some(
     (tile) => tileStatus(state, tile) === 'playable',
@@ -134,10 +136,10 @@ export function mergedSize(
 /** Seat order starting at `playerId`. */
 export function seatsFrom(
   state: AcquireState,
-  playerId: string,
-): string[] {
+  firstPlayerId: PlayerId,
+): PlayerId[] {
   const ids = state.players.map((p) => p.id);
-  const start = ids.indexOf(playerId);
+  const start = ids.indexOf(firstPlayerId);
   return [...ids.slice(start), ...ids.slice(0, start)];
 }
 

@@ -1,4 +1,7 @@
-import type { Commands, PlayerView } from 'engine/acquire';
+import type {
+  Commands,
+  PlayerView,
+} from '@bradkovach/engines/acquire';
 
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';

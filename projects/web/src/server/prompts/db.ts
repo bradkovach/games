@@ -1,8 +1,8 @@
-import type Database from 'better-sqlite3';
 import type {
   GameEvent,
   GameSettings,
-} from 'engine/game-of-prompts';
+} from '@bradkovach/engines/game-of-prompts';
+import type Database from 'better-sqlite3';
 
 import type {
   DeckCard,

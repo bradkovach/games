@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { ChainId } from '../base.schema';
 
 /** @internal */
-export const ChainAcquiredEvent = z.object({
-  type: z.literal('chainAcquired'),
+export const MergeChainAcquiredEvent = z.object({
+  type: z.literal('mergeChainAcquired'),
   chain: ChainId,
   survivor: ChainId,
 });

@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { PlayerId, TileAddress } from '../base.schema';
 
 /** @internal */
-export const TilePlacedEvent = z.object({
-  type: z.literal('tilePlaced'),
+
+export const TilesDiscardedEvent = z.object({
+  type: z.literal('tilesDiscarded'),
   playerId: PlayerId,
-  tile: TileAddress,
+  tiles: z.array(TileAddress),
 });

@@ -1,5 +1,9 @@
 import { CHAIN_TIER } from './constants';
-import { type AcquireGameMode, ChainId } from './schemas';
+import {
+  type AcquireGameMode,
+  ChainId,
+  PlayerId,
+} from './schemas';
 
 const TIER_OFFSET = { mid: 1, cheap: 0, expensive: 2 } as const;
 
@@ -131,12 +135,12 @@ export function bonusTable(
  * each share rounded up to the nearest $100.
  */
 export function computeBonuses(
-  holdings: Readonly<Record<string, number>>,
+  holdings: Readonly<Record<PlayerId, number>>,
   chain: ChainId,
   size: number,
   mode: AcquireGameMode,
-): Record<string, number> {
-  const payouts: Record<string, number> = {};
+): Record<PlayerId, number> {
+  const payouts: Record<PlayerId, number> = {};
   for (const place of bonusPlaces(holdings, chain, size, mode)) {
     for (const player of place.players) {
       payouts[player] = place.each;

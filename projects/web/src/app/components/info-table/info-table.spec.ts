@@ -1,7 +1,7 @@
 import type {
   ChainSummary,
   PlayerSummary,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import { TestBed } from '@angular/core/testing';
 

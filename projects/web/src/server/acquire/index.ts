@@ -6,7 +6,7 @@ import {
   Events,
   Game,
   redactEvent,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 import { z } from 'zod';
 
 import type { GameModule, GameSession } from '../tables/types';

@@ -7,7 +7,7 @@ import {
   type PlayerView,
   sharePrice,
   tileAddress,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import type { AcquireLobby } from '../../../shared/acquire';
 import type { ChatMessage } from '../../../shared/protocol';

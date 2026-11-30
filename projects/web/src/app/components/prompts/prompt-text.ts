@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
-import { renderPrompt } from 'engine/game-of-prompts';
+import { renderPrompt } from '@bradkovach/engines/game-of-prompts';
 
 /** A prompt with its answers interpolated and underlined. */
 @Component({

@@ -3,7 +3,7 @@ import type {
   GameSettings,
   PlayerView,
   PublicView,
-} from 'engine/game-of-prompts';
+} from '@bradkovach/engines/game-of-prompts';
 
 import type { LobbyInfo, ServerMessage } from './protocol';
 

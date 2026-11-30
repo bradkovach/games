@@ -1,4 +1,7 @@
-import type { Events, PlayerView } from 'engine/acquire';
+import type {
+  Events,
+  PlayerView,
+} from '@bradkovach/engines/acquire';
 
 import type {
   AcquireLobby,

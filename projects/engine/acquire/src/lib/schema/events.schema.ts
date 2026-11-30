@@ -1,32 +1,32 @@
 import { z } from 'zod';
 
-import { BonusesPaidEvent } from './events/bonuses-paid';
-import { ChainAcquiredEvent } from './events/chain-acquired';
-import { ChainFoundedEvent } from './events/chain-founded';
-import { ChainGrownEvent } from './events/chain-grown';
-import { EndDeclaredEvent } from './events/end-declared';
-import { GameEndedEvent } from './events/game-ended';
-import { GameStartedEvent } from './events/game-started';
-import { MergeCompletedEvent } from './events/merge-completed';
-import { MergeStartedEvent } from './events/merge-started';
-import { PhaseSetEvent } from './events/phase-set';
-import { PlacementPassedEvent } from './events/placement-passed';
-import { StartTileDrawnEvent } from './events/start-tile-drawn';
-import { StockDisposedEvent } from './events/stock-disposed';
-import { StockPurchasedEvent } from './events/stock-purchased';
-import { TileDrawnEvent } from './events/tile-drawn';
-import { TilePlacedEvent } from './events/tile-placed';
-import { TilesDiscardedEvent } from './events/tiles-discarded';
-import { TurnOrderSetEvent } from './events/turn-order-set';
+import { ChainFoundedEvent } from './events/ChainFounded';
+import { GameEndDeclaredEvent } from './events/GameEndDeclared';
+import { GameEndedEvent } from './events/GameEnded';
+import { GamePhaseSetEvent } from './events/GamePhaseSet';
+import { GameStartedEvent } from './events/GameStarted';
+import { MergeBonusesPaidEvent } from './events/MergeBonusesPaid';
+import { MergeChainAcquiredEvent } from './events/MergeChainAcquired';
+import { MergeChainExpandedEvent } from './events/MergeChainExpanded';
+import { MergeCompletedEvent } from './events/MergeCompleted';
+import { MergeStartedEvent } from './events/MergeStarted';
+import { PlayerOrderSetEvent } from './events/PlayerOrderSet';
+import { StockDisposedEvent } from './events/StockDisposed';
+import { StockPurchasedEvent } from './events/StockPurchased';
+import { TileDrawnEvent } from './events/TileDrawn';
+import { TilePlacedEvent } from './events/TilePlaced';
+import { TilesDiscardedEvent } from './events/TilesDiscarded';
+import { TurnPassedEvent } from './events/TurnPassed';
+import { TurnStartedEvent } from './events/TurnStarted';
 
 export const GameStarted = GameStartedEvent;
 export type GameStarted = z.infer<typeof GameStarted>;
 
-export const StartTileDrawn = StartTileDrawnEvent;
-export type StartTileDrawn = z.infer<typeof StartTileDrawn>;
+export const TurnStarted = TurnStartedEvent;
+export type TurnStarted = z.infer<typeof TurnStarted>;
 
-export const TurnOrderSet = TurnOrderSetEvent;
-export type TurnOrderSet = z.infer<typeof TurnOrderSet>;
+export const PlayerOrderSet = PlayerOrderSetEvent;
+export type PlayerOrderSet = z.infer<typeof PlayerOrderSet>;
 
 export const TileDrawn = TileDrawnEvent;
 export type TileDrawn = z.infer<typeof TileDrawn>;
@@ -34,26 +34,30 @@ export type TileDrawn = z.infer<typeof TileDrawn>;
 export const TilePlaced = TilePlacedEvent;
 export type TilePlaced = z.infer<typeof TilePlaced>;
 
-export const PlacementPassed = PlacementPassedEvent;
-export type PlacementPassed = z.infer<typeof PlacementPassed>;
+export const TurnPassed = TurnPassedEvent;
+export type TurnPassed = z.infer<typeof TurnPassed>;
 
 export const ChainFounded = ChainFoundedEvent;
 export type ChainFounded = z.infer<typeof ChainFounded>;
 
-export const ChainGrown = ChainGrownEvent;
-export type ChainGrown = z.infer<typeof ChainGrown>;
+export const MergeChainExpanded = MergeChainExpandedEvent;
+export type MergeChainExpanded = z.infer<
+  typeof MergeChainExpanded
+>;
 
 export const MergeStarted = MergeStartedEvent;
 export type MergeStarted = z.infer<typeof MergeStarted>;
 
-export const BonusesPaid = BonusesPaidEvent;
+export const BonusesPaid = MergeBonusesPaidEvent;
 export type BonusesPaid = z.infer<typeof BonusesPaid>;
 
 export const StockDisposed = StockDisposedEvent;
-export type StockDisposed = z.infer<typeof StockDisposed>;
+export type StockDisposed = z.infer<typeof StockDisposedEvent>;
 
-export const ChainAcquired = ChainAcquiredEvent;
-export type ChainAcquired = z.infer<typeof ChainAcquired>;
+export const MergeChainAcquired = MergeChainAcquiredEvent;
+export type MergeChainAcquired = z.infer<
+  typeof MergeChainAcquired
+>;
 
 export const MergeCompleted = MergeCompletedEvent;
 export type MergeCompleted = z.infer<typeof MergeCompleted>;
@@ -64,11 +68,11 @@ export type StockPurchased = z.infer<typeof StockPurchased>;
 export const TilesDiscarded = TilesDiscardedEvent;
 export type TilesDiscarded = z.infer<typeof TilesDiscarded>;
 
-export const EndDeclared = EndDeclaredEvent;
-export type EndDeclared = z.infer<typeof EndDeclared>;
+export const GameEndDeclared = GameEndDeclaredEvent;
+export type GameEndDeclared = z.infer<typeof GameEndDeclared>;
 
-export const PhaseSet = PhaseSetEvent;
-export type PhaseSet = z.infer<typeof PhaseSet>;
+export const GamePhaseSet = GamePhaseSetEvent;
+export type GamePhaseSet = z.infer<typeof GamePhaseSet>;
 
 export const GameEnded = GameEndedEvent;
 export type GameEnded = z.infer<typeof GameEnded>;
@@ -80,22 +84,22 @@ export type GameEnded = z.infer<typeof GameEnded>;
  */
 export const Any = z.discriminatedUnion('type', [
   GameStarted,
-  StartTileDrawn,
-  TurnOrderSet,
+  TurnStarted,
+  PlayerOrderSet,
   TileDrawn,
   TilePlaced,
-  PlacementPassed,
+  TurnPassed,
   ChainFounded,
-  ChainGrown,
+  MergeChainExpanded,
   MergeStarted,
   BonusesPaid,
   StockDisposed,
-  ChainAcquired,
+  MergeChainAcquired,
   MergeCompleted,
   StockPurchased,
   TilesDiscarded,
-  EndDeclared,
-  PhaseSet,
+  GameEndDeclared,
+  GamePhaseSet,
   GameEnded,
 ]);
 export type Any = z.infer<typeof Any>;

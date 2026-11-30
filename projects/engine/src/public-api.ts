@@ -5,4 +5,6 @@
  * `engine/acquire`.
  */
 
-export {};
+export * from './lib/define-game';
+export * from './lib/helpers';
+export * from './lib/types';

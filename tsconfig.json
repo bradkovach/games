@@ -9,8 +9,12 @@
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
     "paths": {
-      "engine": ["./dist/engine"],
-      "engine/*": ["./dist/engine/*"]
+      "@bradkovach/engines": [
+        "./projects/engine/src/public-api.ts"
+      ],
+      "@bradkovach/engines/*": [
+        "./projects/engine/*/src/public-api.ts"
+      ]
     },
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,

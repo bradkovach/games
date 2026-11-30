@@ -4,7 +4,10 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { type ChainId, Constants } from 'engine/acquire';
+import {
+  type ChainId,
+  Constants,
+} from '@bradkovach/engines/acquire';
 
 import { GameClient } from '../../../services/game-client';
 

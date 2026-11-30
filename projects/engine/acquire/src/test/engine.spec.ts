@@ -1,16 +1,25 @@
-import { decide, startGame } from './decide';
-import { Game } from './engine';
-import { mergedSize } from './rules';
-import { ChainId, Commands, Events, Phases } from './schemas';
+import { decide, startGame } from '../lib/decide';
+import { Game } from '../lib/engine';
+import { mergedSize } from '../lib/rules';
 import {
-  type AcquireState,
+  ChainId,
+  Commands,
+  Events,
+  Phases,
+} from '../lib/schemas';
+import {
+  AcquireState,
   apply,
   chainSize,
   initialState,
   remainingTiles,
   replay,
-} from './state';
-import { playerView, publicView, redactEvent } from './views';
+} from '../lib/state';
+import {
+  playerView,
+  publicView,
+  redactEvent,
+} from '../lib/views';
 
 function seeded(seed: number) {
   return () => {
@@ -110,7 +119,10 @@ describe('startGame', () => {
     }
     const hand = game.playerView(first.playerId).me.hand;
     const tile = hand.find((t) => t.status === 'playable')!.tile;
-    game.dispatch(first.playerId, { type: 'placeTile', tile });
+    game.dispatch(first.playerId, {
+      type: 'placeTile',
+      tile,
+    });
     expect(new Game(game.events).state).toEqual(game.state);
   });
 });
@@ -119,17 +131,26 @@ describe('placing tiles', () => {
   it('rejects bad tiles and out-of-turn play', () => {
     const state = makeState({ hands: { a: ['1A'], b: ['2A'] } });
     expect(
-      attempt(state, 'a', { type: 'placeTile', tile: '3C' }),
+      attempt(state, 'a', {
+        type: 'placeTile',
+        tile: '3C',
+      }),
     ).toEqual({
       error: 'That tile is not in your hand',
       ok: false,
     });
     expect(
-      attempt(state, 'b', { type: 'placeTile', tile: '2A' }),
+      attempt(state, 'b', {
+        type: 'placeTile',
+        tile: '2A',
+      }),
     ).toEqual({ error: 'It is not your turn', ok: false });
     expect(
-      // @ts-expect-error Testing rejection of invalid title.
-      attempt(state, 'a', { type: 'placeTile', tile: 'ZZ' }),
+      attempt(state, 'a', {
+        type: 'placeTile',
+        // @ts-expect-error Testing rejection of invalid tile.
+        tile: 'ZZ',
+      }),
     ).toEqual({ error: 'Invalid Tile Address', ok: false });
   });
 
@@ -138,7 +159,10 @@ describe('placing tiles', () => {
       board: { '1A': null, '1B': null },
       hands: { a: ['2A'] },
     });
-    state = run(state, 'a', { type: 'placeTile', tile: '2A' });
+    state = run(state, 'a', {
+      type: 'placeTile',
+      tile: '2A',
+    });
     expect(state.phase.kind).toBe('foundChain');
     state = run(state, 'a', {
       type: 'foundChain',
@@ -163,7 +187,10 @@ describe('placing tiles', () => {
       },
       hands: { a: ['3A'] },
     });
-    state = run(state, 'a', { type: 'placeTile', tile: '3A' });
+    state = run(state, 'a', {
+      type: 'placeTile',
+      tile: '3A',
+    });
     expect(chainSize(state, 'tower')).toBe(5);
   });
 
@@ -187,7 +214,10 @@ describe('placing tiles', () => {
       { status: 'unplayable', tile: '11I' },
     ]);
     expect(
-      attempt(state, 'a', { type: 'placeTile', tile: '5B' }).ok,
+      attempt(state, 'a', {
+        type: 'placeTile',
+        tile: '5B',
+      }).ok,
     ).toBe(false);
     expect(
       attempt(state, 'a', { type: 'passPlacement' }).ok,
@@ -232,7 +262,10 @@ describe('mergers', () => {
         c: { ...state.stock['c'], sackson: 4 },
       },
     };
-    state = run(state, 'b', { type: 'placeTile', tile: '4A' });
+    state = run(state, 'b', {
+      type: 'placeTile',
+      tile: '4A',
+    });
     // Sackson at 2 tiles is $200; tied first pools 2000 + 1000.
     expect(state.cash).toEqual({ a: 7500, b: 6000, c: 7500 });
     expect(state.phase).toMatchObject({
@@ -290,7 +323,10 @@ describe('mergers', () => {
       },
       hands: { a: ['4A'] },
     });
-    state = run(state, 'a', { type: 'placeTile', tile: '4A' });
+    state = run(state, 'a', {
+      type: 'placeTile',
+      tile: '4A',
+    });
     expect(state.phase).toMatchObject({
       kind: 'chooseSurvivor',
       candidates: ['sackson', 'tower'],

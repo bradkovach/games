@@ -4,7 +4,7 @@ import {
   type ChainId,
   Constants,
   finalScore,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 export interface ScoreboardPlayer {
   id: string;

@@ -12,7 +12,7 @@ import {
   type ChainId,
   Constants,
   type PlayerView,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import { GameClient } from '../../../services/game-client';
 import { StepperComponent } from '../../stepper/stepper';

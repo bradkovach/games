@@ -1,4 +1,4 @@
-import type { Events } from 'engine/acquire';
+import type { Events } from '@bradkovach/engines/acquire';
 
 import {
   afterRenderEffect,

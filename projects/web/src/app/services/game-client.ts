@@ -3,8 +3,8 @@ import type {
   Events,
   PlayerView,
   PublicView,
-} from 'engine/acquire';
-import type { CommandInput as PromptsCommandInput } from 'engine/game-of-prompts';
+} from '@bradkovach/engines/acquire';
+import type { CommandInput as PromptsCommandInput } from '@bradkovach/engines/game-of-prompts';
 
 import {
   computed,

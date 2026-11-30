@@ -1,4 +1,4 @@
-import type { PlayerView } from 'engine/acquire';
+import type { PlayerView } from '@bradkovach/engines/acquire';
 
 import { renderSnapshot } from './render';
 

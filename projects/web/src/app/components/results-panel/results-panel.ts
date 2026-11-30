@@ -13,7 +13,7 @@ import {
   Constants,
   type PlayerSummary,
   rankPlayers,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import {
   type Medal,

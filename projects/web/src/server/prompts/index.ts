@@ -8,7 +8,7 @@ import {
   GameSettingsSchema,
   type PlayerView,
   redactEvent,
-} from 'engine/game-of-prompts';
+} from '@bradkovach/engines/game-of-prompts';
 
 import type { ServerConfig } from '../config';
 import type { GameModule, GameSession } from '../tables/types';

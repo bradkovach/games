@@ -16,7 +16,7 @@ import {
   HAND_SIZE_MAX,
   HAND_SIZE_MIN,
   WIN_SCORE_DEFAULT,
-} from 'engine/game-of-prompts';
+} from '@bradkovach/engines/game-of-prompts';
 
 import { DeckSummary } from '../../../shared/prompts';
 import { GameSummary } from '../../../shared/protocol';

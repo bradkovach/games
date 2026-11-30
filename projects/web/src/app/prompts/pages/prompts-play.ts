@@ -1,7 +1,7 @@
 import type {
   PlayerView,
   PublicView,
-} from 'engine/game-of-prompts';
+} from '@bradkovach/engines/game-of-prompts';
 
 import {
   ChangeDetectionStrategy,

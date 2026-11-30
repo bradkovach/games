@@ -1,11 +1,14 @@
+import type {
+  LegalMoves,
+  PlayerView,
+} from '@bradkovach/engines/acquire';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { LegalMoves, PlayerView } from 'engine/acquire';
 import type { FastifyInstance } from 'fastify';
 
+import { legalMoves } from '@bradkovach/engines/acquire';
 import { Client } from '@modelcontextprotocol/sdk/client';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { legalMoves } from 'engine/acquire';
 
 import type { AcquireServerMessage } from '../../../shared/acquire';
 import type {

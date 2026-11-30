@@ -1,5 +1,5 @@
-import type { AcquireSettings } from 'engine/acquire';
-import type { GameSettings } from 'engine/game-of-prompts';
+import type { AcquireSettings } from '@bradkovach/engines/acquire';
+import type { GameSettings } from '@bradkovach/engines/game-of-prompts';
 
 import {
   ChangeDetectionStrategy,

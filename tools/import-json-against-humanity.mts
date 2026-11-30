@@ -6,7 +6,7 @@
  *
  */
 import fs from 'node:fs';
-import z from 'zod';
+import { z } from 'zod';
 
 // each incoming line is a JSON object to import
 const WhiteCard = z.object({

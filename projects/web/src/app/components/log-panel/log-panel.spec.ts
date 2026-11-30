@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Events } from 'engine/acquire';
+import { Events } from '@bradkovach/engines/acquire';
 
 import { LogPanelComponent } from './log-panel';
 

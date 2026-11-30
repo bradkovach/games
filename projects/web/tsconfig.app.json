@@ -3,13 +3,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "types": ["node"],
-    "paths": {
-      "engine/acquire": ["../engine/acquire/src/public-api.ts"],
-      "engine/game-of-prompts": [
-        "../engine/game-of-prompts/src/public-api.ts"
-      ]
-    }
+    "types": ["node"]
   },
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.spec.ts"]

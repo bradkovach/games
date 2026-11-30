@@ -2,9 +2,9 @@ import {
   bonusPlaces,
   computeBonuses,
   sharePrice,
-} from './pricing';
-import { finalScore, rankPlayers } from './scoring';
-import { compareTiles, neighbors } from './tiles';
+} from '../lib/pricing';
+import { finalScore, rankPlayers } from '../lib/scoring';
+import { compareTiles, neighbors } from '../lib/tiles';
 
 describe('sharePrice', () => {
   it('follows the tier brackets', () => {

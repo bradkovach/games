@@ -5,6 +5,10 @@ Angular 22 workspace for a digital Acquire board game. See
 
 ## Layout
 
+- `projects/engine/src` (`engine`): framework-free `defineGame`
+  builder (typed reducers, handlers, views). `acquireGame` in
+  `engine/acquire` is the first user; specs resolve `engine` from
+  `dist/engine`, so run `npx ng build engine` after core changes.
 - `projects/engine/acquire` (`engine/acquire`): event-sourced game engine (Zod commands, pure
   reducer, per-player redacted views).
 - `projects/web`: Angular SSR app served by Fastify, with game

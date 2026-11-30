@@ -1,4 +1,4 @@
-import type { PlayerView } from 'engine/game-of-prompts';
+import type { PlayerView } from '@bradkovach/engines/game-of-prompts';
 
 import { type Connection, TableHub } from '../tables/hub';
 import { TableStore } from '../tables/store';

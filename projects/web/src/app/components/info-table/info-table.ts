@@ -11,7 +11,7 @@ import {
   type ChainSummary,
   Constants,
   type PlayerSummary,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 import { TickerComponent } from '../ticker/ticker';
 

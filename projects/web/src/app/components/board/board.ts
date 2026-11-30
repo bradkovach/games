@@ -10,7 +10,7 @@ import {
   Constants,
   TileAddress,
   tileAddress,
-} from 'engine/acquire';
+} from '@bradkovach/engines/acquire';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
