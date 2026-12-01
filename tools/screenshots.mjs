@@ -2,11 +2,11 @@
 // projects/web/public/screenshots/<slug>/, where the server finds
 // them (GameSummary.screenshots). Boots the built server on a
 // throwaway database with a fake OIDC issuer, fabricates scenarios
-// with bots, then captures them in headless Chrome. Run it before
-// building the Docker image (which runs its own `npm run build`)
-// so the images ship in the bundle:
+// with bots, then captures them in headless Chrome. Build the app
+// first, then rebuild it after screenshots are generated so the
+// images ship in the bundle:
 //
-//   npm run build && npm run screenshots && docker build .
+//   npm run build && npm run screenshots && npm run build
 //
 // Rebuild locally to serve fresh images from dist without Docker.
 //

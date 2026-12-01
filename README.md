@@ -330,10 +330,11 @@ are serving from `dist`.
 It starts the built server on a throwaway database, plays games
 with bots and captures the Acquire board, player and merger
 screens and the prompts answer, judging and scores screens.
-Run it before building the image and commit the results:
+The Docker build runs this script and includes the generated images.
+To regenerate them locally and include them in `dist`:
 
 ```bash
-npm run build && npm run screenshots && docker build -t acquire .
+npm run build && npm run screenshots && npm run build
 ```
 
 `GAMES=prompts` limits it to some games (comma-separated);

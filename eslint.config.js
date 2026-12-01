@@ -66,7 +66,7 @@ const sortObjectLike = PerfectionistSortConfig.Create()
   .add('path')
   .add('title')
   .add('related-type', '.+[Tt]ype$')
-  .add('related-id', '.+[Ii]d$')
+  .add('related-id', '.+[Ii]dx?$')
   .add('related-kind', '.+[Kk]ind$')
   .add('related-slug', '.+[Ss]lug$')
   .add('related-name', '.+[Nn]ame$');
@@ -82,7 +82,7 @@ module.exports = defineConfig([
   },
   perfectionist.configs['recommended-natural'],
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.mts'],
     extends: [
       eslint.configs.recommended,
       tseslint.configs.recommended,

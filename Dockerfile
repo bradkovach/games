@@ -12,8 +12,14 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 FROM deps AS build
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends chromium \
+  && rm -rf /var/lib/apt/lists/*
+ENV CHROME_PATH=/usr/bin/chromium
 COPY . .
-RUN npm run build
+RUN npm run build \
+  && npm run screenshots \
+  && npm run build
 
 FROM deps AS prod-deps
 RUN npm prune --omit=dev
