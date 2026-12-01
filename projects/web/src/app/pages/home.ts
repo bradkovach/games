@@ -77,9 +77,68 @@ import { Api } from '../services/api';
           background-position: center bottom;
         }
       }
-      @media (prefers-reduced-motion: reduce) {
+      @keyframes game-drift {
+        0% {
+          background-position: left center;
+        }
+
+        100% {
+          background-position: right center;
+        }
+      }
+
+      /* Small and touch screens: there is no hover, and the
+         wide screenshots are cropped to a tall card, so stack
+         the text and drift sideways across the first image. */
+      @media (max-width: 40em), (hover: none) {
         .game:hover {
           animation: none;
+        }
+      }
+      @media (max-width: 40em) {
+        .banner {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0.5em;
+          padding: 1em;
+          min-height: 14em;
+          justify-content: flex-end;
+        }
+
+        .banner:hover {
+          border-radius: 5px;
+        }
+
+        .game {
+          background-size: auto 100%;
+          animation: game-drift 14s ease-in-out infinite
+            alternate;
+        }
+
+        .game:hover {
+          animation: game-drift 14s ease-in-out infinite
+            alternate;
+        }
+
+        .banner__section {
+          flex: 0 0 auto;
+        }
+
+        .game__identity h3 {
+          margin-top: 2em;
+          font-size: 1.5em;
+        }
+
+        .game__stats {
+          text-align: start;
+          font-size: 0.875em;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .game,
+        .game:hover {
+          animation: none;
+          background-position: center;
         }
       }
       .game p {
