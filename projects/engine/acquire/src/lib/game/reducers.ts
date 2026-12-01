@@ -1,6 +1,6 @@
 import { draft, type EventReducers } from '@bradkovach/engines';
 
-import type { ChainId, Events, TileAddress } from '../schemas';
+import type { ChainId, Events } from '../schemas';
 import type { AcquireState } from '../types';
 
 import { STARTING_CASH } from '../constants';
@@ -57,11 +57,9 @@ export const reducers: EventReducers<AcquireState, Events.Any> =
       }
     }),
     mergeChainAcquired: draft((state, event) => {
-      for (const [tile, chain] of Object.entries(
-        state.board,
-      ) as [TileAddress, ChainId | null][]) {
+      for (const [key, chain] of Object.entries(state.board)) {
         if (chain === event.chain) {
-          state.board[tile] = event.survivor;
+          state.board[Number(key)] = event.survivor;
         }
       }
     }),
@@ -97,7 +95,7 @@ export const reducers: EventReducers<AcquireState, Events.Any> =
       state.cash[event.playerId] -= event.cost ?? 0;
     }),
     tileDrawn: draft((state, event) => {
-      if (event.tile) {
+      if (event.tile !== undefined) {
         state.hands[event.playerId].push(event.tile);
       }
     }),

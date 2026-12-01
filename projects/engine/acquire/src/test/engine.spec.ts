@@ -6,16 +6,14 @@ import {
   Events,
   Phases,
 } from '../lib/schemas';
-import {
-  AcquireState,
-  chainSize,
-  remainingTiles,
-} from '../lib/state';
+import { chainSize, remainingTiles } from '../lib/state';
+import { AcquireState } from '../lib/types';
 import {
   playerView,
   publicView,
   redactEvent,
 } from '../lib/views';
+import { line, t } from './tile-helpers';
 
 function seeded(seed: number) {
   return () => {
@@ -38,22 +36,9 @@ function attempt(
     .dispatch(playerId, command);
 }
 
-function line(
-  chain: ChainId,
-  row: string,
-  from: number,
-  to: number,
-) {
-  const board: Record<string, ChainId> = {};
-  for (let col = from; col <= to; col++) {
-    board[`${col}${row}`] = chain;
-  }
-  return board;
-}
-
 function makeState(options: {
-  board?: Record<string, ChainId | null>;
-  hands?: Record<string, string[]>;
+  board?: Record<number, ChainId | null>;
+  hands?: Record<string, number[]>;
   phase?: Phases.Any;
   secret?: boolean;
 }): AcquireState {
@@ -133,11 +118,13 @@ describe('setup', () => {
 
 describe('placing tiles', () => {
   it('rejects bad tiles and out-of-turn play', () => {
-    const state = makeState({ hands: { a: ['1A'], b: ['2A'] } });
+    const state = makeState({
+      hands: { a: [t('1A')], b: [t('2A')] },
+    });
     expect(
       attempt(state, 'a', {
         type: 'placeTile',
-        tile: '3C',
+        tile: t('3C'),
       }),
     ).toEqual({
       error: 'That tile is not in your hand',
@@ -146,26 +133,25 @@ describe('placing tiles', () => {
     expect(
       attempt(state, 'b', {
         type: 'placeTile',
-        tile: '2A',
+        tile: t('2A'),
       }),
     ).toEqual({ error: 'It is not your turn', ok: false });
     expect(
       attempt(state, 'a', {
         type: 'placeTile',
-        // @ts-expect-error Testing rejection of invalid tile.
-        tile: 'ZZ',
+        tile: 108,
       }),
-    ).toEqual({ error: 'Invalid Tile Address', ok: false });
+    ).toEqual({ error: 'tile: Invalid Tile', ok: false });
   });
 
   it('founds a chain and awards the founder share', () => {
     let state = makeState({
-      board: { '1A': null, '1B': null },
-      hands: { a: ['2A'] },
+      board: { [t('1A')]: null, [t('1B')]: null },
+      hands: { a: [t('2A')] },
     });
     state = run(state, 'a', {
       type: 'placeTile',
-      tile: '2A',
+      tile: t('2A'),
     });
     expect(state.phase.kind).toBe('foundChain');
     state = run(state, 'a', {
@@ -184,22 +170,22 @@ describe('placing tiles', () => {
   it('grows a chain and absorbs connected independents', () => {
     let state = makeState({
       board: {
-        '1A': 'tower',
-        '2A': 'tower',
-        '4A': null,
-        '4B': null,
+        [t('1A')]: 'tower',
+        [t('2A')]: 'tower',
+        [t('4A')]: null,
+        [t('4B')]: null,
       },
-      hands: { a: ['3A'] },
+      hands: { a: [t('3A')] },
     });
     state = run(state, 'a', {
       type: 'placeTile',
-      tile: '3A',
+      tile: t('3A'),
     });
     expect(chainSize(state, 'tower')).toBe(5);
   });
 
   it('blocks an 8th chain and safe-safe merges', () => {
-    const board: Record<string, ChainId | null> = {
+    const board: Record<number, ChainId | null> = {
       ...line('sackson', 'A', 1, 11),
       ...line('tower', 'C', 1, 11),
       ...line('american', 'E', 1, 2),
@@ -207,20 +193,20 @@ describe('placing tiles', () => {
       ...line('worldwide', 'E', 7, 8),
       ...line('continental', 'G', 1, 2),
       ...line('imperial', 'G', 4, 5),
-      '12I': null,
+      [t('12I')]: null,
     };
     const state = makeState({
       board,
-      hands: { a: ['5B', '11I'] },
+      hands: { a: [t('5B'), t('11I')] },
     });
     expect(playerView(state, 'a').me.hand).toEqual([
-      { status: 'dead', tile: '5B' },
-      { status: 'unplayable', tile: '11I' },
+      { status: 'dead', tile: t('5B') },
+      { status: 'unplayable', tile: t('11I') },
     ]);
     expect(
       attempt(state, 'a', {
         type: 'placeTile',
-        tile: '5B',
+        tile: t('5B'),
       }).ok,
     ).toBe(false);
     expect(
@@ -235,14 +221,14 @@ describe('placing tiles', () => {
     };
     let state = makeState({
       board,
-      hands: { a: ['5B'] },
+      hands: { a: [t('5B')] },
       phase: { kind: 'buyStock', playerId: 'a' },
     });
     state = run(state, 'a', {
       type: 'endTurn',
       discardDead: true,
     } satisfies Commands.EndTurn);
-    expect(state.discarded).toEqual(['5B']);
+    expect(state.discarded).toEqual([t('5B')]);
     expect(state.hands['a']).toHaveLength(2);
   });
 });
@@ -252,11 +238,11 @@ describe('mergers', () => {
   const board = {
     ...line('tower', 'A', 1, 3),
     ...line('sackson', 'A', 5, 6),
-    '4B': null,
+    [t('4B')]: null,
   };
 
   it('pays bonuses, lets holders sell/trade, and merges', () => {
-    let state = makeState({ board, hands: { b: ['4A'] } });
+    let state = makeState({ board, hands: { b: [t('4A')] } });
     state = {
       ...state,
       phase: { kind: 'placeTile', playerId: 'b' },
@@ -268,7 +254,7 @@ describe('mergers', () => {
     };
     state = run(state, 'b', {
       type: 'placeTile',
-      tile: '4A',
+      tile: t('4A'),
     });
     // Sackson at 2 tiles is $200; tied first pools 2000 + 1000.
     expect(state.cash).toEqual({ a: 7500, b: 6000, c: 7500 });
@@ -323,13 +309,13 @@ describe('mergers', () => {
       board: {
         ...line('tower', 'A', 2, 3),
         ...line('sackson', 'A', 5, 6),
-        '4B': null,
+        [t('4B')]: null,
       },
-      hands: { a: ['4A'] },
+      hands: { a: [t('4A')] },
     });
     state = run(state, 'a', {
       type: 'placeTile',
-      tile: '4A',
+      tile: t('4A'),
     });
     expect(state.phase).toMatchObject({
       kind: 'chooseSurvivor',
@@ -403,7 +389,7 @@ describe('buying and ending', () => {
 describe('secrecy', () => {
   const state = makeState({
     board: line('tower', 'A', 1, 2),
-    hands: { a: ['5E'], b: ['6F'] },
+    hands: { a: [t('5E')], b: [t('6F')] },
     secret: true,
   });
 
@@ -416,9 +402,10 @@ describe('secrecy', () => {
       view.players.every((p) => p.stock === undefined),
     ).toBe(true);
     expect(view.me.cash).toBe(6000);
-    expect(JSON.stringify(view)).not.toContain('6F');
+    expect(view.me.hand.map((h) => h.tile)).toEqual([t('5E')]);
+    expect(JSON.stringify(view)).not.toContain('"hands"');
     expect(JSON.stringify(publicView(state))).not.toMatch(
-      /5E|6F/,
+      /"hands?"/,
     );
   });
 
@@ -426,7 +413,7 @@ describe('secrecy', () => {
     const draw: Events.TileDrawn = {
       type: 'tileDrawn',
       playerId: 'a',
-      tile: '9I',
+      tile: t('9I'),
     };
     expect(redactEvent(draw, 'b')).toEqual({
       type: 'tileDrawn',

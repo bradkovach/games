@@ -6,7 +6,8 @@ import {
   mergedSize,
   type PlayerView,
   sharePrice,
-  tileAddress,
+  tileIdx,
+  tileIdxToAddress,
 } from '@bradkovach/engines/acquire';
 
 import type { AcquireLobby } from '../../../shared/acquire';
@@ -69,11 +70,11 @@ export function renderBoard(view: PlayerView): string {
     Array.from({ length: Constants.COLUMNS }, (_, c) =>
       String(c + 1).padStart(3),
     ).join('');
-  const rows = [...Constants.ROWS].map((letter, r) => {
+  const rows = Constants.ADDRESS_ROWS.map((letter, r) => {
     const cells = Array.from(
       { length: Constants.COLUMNS },
       (_, c) => {
-        const tile = tileAddress(c, r);
+        const tile = tileIdx(c, r);
         const owner = view.board[tile];
         if (owner) {
           return Constants.CHAIN_ABBRS[owner];
@@ -122,7 +123,7 @@ export function renderMoves(moves: LegalMoves): string {
               : p.effect === 'found'
                 ? 'founds a new chain'
                 : 'stands alone';
-        return `${p.tile} (${effect})`;
+        return `${tileIdxToAddress(p.tile)} (${effect})`;
       });
       lines.push(`place_tile: ${plays.join(', ')}`);
     }
@@ -247,7 +248,14 @@ export function renderSnapshot(snapshot: Snapshot): string {
       `Cash ${money(me.cash)} · Stock: ${stock || 'none'}`,
     );
     out.push(
-      `Hand: ${me.hand.map((h) => (h.status === 'playable' ? h.tile : `${h.tile} (${h.status})`)).join(', ')}`,
+      `Hand: ${me.hand
+        .map((h) => {
+          const address = tileIdxToAddress(h.tile);
+          return h.status === 'playable'
+            ? address
+            : `${address} (${h.status})`;
+        })
+        .join(', ')}`,
     );
     out.push('');
     out.push('## Board');
@@ -371,7 +379,7 @@ function describePhase(
       return `${actor}: sell, trade or keep ${chainName(phase.acquired)} stock (${chainName(phase.acquired)} is being acquired by ${chainName(phase.survivor)} in ${maker} merger)`;
     }
     case 'foundChain':
-      return `${actor}: choose a hotel chain to found at ${phase.tile}`;
+      return `${actor}: choose a hotel chain to found at ${tileIdxToAddress(phase.tile)}`;
     case 'placeTile':
       return `${actor}: place a tile`;
   }

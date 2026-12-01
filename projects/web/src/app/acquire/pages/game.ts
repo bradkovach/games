@@ -16,19 +16,19 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { pages } from '../../../shared/routes';
-import { ActionPanelComponent } from '../../components/action-panel/action-panel';
-import { BoardComponent } from '../../components/board/board';
 import { ChatPanelComponent } from '../../components/chat-panel/chat-panel';
-import { InfoTableComponent } from '../../components/info-table/info-table';
-import { LogPanelComponent } from '../../components/log-panel/log-panel';
 import { PanelComponent } from '../../components/panel/panel';
 import { PreferencesPanelComponent } from '../../components/preferences-panel';
-import { ResultsPanelComponent } from '../../components/results-panel/results-panel';
-import { StatusBarComponent } from '../../components/status-bar/status-bar';
-import { tileHints } from '../../components/tile-hints';
 import { GameClient } from '../../services/game-client';
 import { PreferencesService } from '../../services/preferences';
 import { loadSeat } from '../../services/seats';
+import { ActionPanelComponent } from '../components/action-panel/action-panel';
+import { BoardComponent } from '../components/board/board';
+import { InfoTableComponent } from '../components/info-table/info-table';
+import { LogPanelComponent } from '../components/log-panel/log-panel';
+import { ResultsPanelComponent } from '../components/results-panel/results-panel';
+import { StatusBarComponent } from '../components/status-bar/status-bar';
+import { tileHints } from '../components/tile-hints';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

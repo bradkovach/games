@@ -1,4 +1,4 @@
-import type { ChainId, Tier, TileAddress } from './schemas';
+import type { ChainId, Tier, TileIdx } from './schemas';
 
 export const CHAINS = [
   'sackson',
@@ -61,9 +61,7 @@ export const ADDRESS_ROWS = [
   'G',
   'H',
   'I',
-] as const; /** Tile ids look like `1A` .. `12I` (column number + row letter). */
-
-export const ROWS = ADDRESS_ROWS.join('');
+] as const;
 
 export const ADDRESS_COLS = [
   '1',
@@ -80,17 +78,20 @@ export const ADDRESS_COLS = [
   '12',
 ] as const;
 
-/**
- * @deprecated use ADDRESS_COLS.length
- */
 export const COLUMNS = ADDRESS_COLS.length;
+export const ROW_COUNT = ADDRESS_ROWS.length;
+/**
+ * Tiles are numbered in raster-scan order (left to right, top to
+ * bottom): `idx = row * COLUMNS + col`, so 1A is 0 and 12I is 107.
+ */
+export const TILE_COUNT = COLUMNS * ROW_COUNT;
 export const TILE_STATUS = [
   'dead',
   'playable',
   'unplayable',
 ] as const;
 
-export const ALL_TILES: readonly TileAddress[] =
-  ADDRESS_COLS.flatMap((c) =>
-    ADDRESS_ROWS.map((r) => `${c}${r}` as TileAddress),
-  );
+export const ALL_TILES: readonly TileIdx[] = Array.from(
+  { length: TILE_COUNT },
+  (_, idx) => idx,
+);

@@ -3,7 +3,7 @@ import { defineGame, ensure } from '@bradkovach/engines';
 import type {
   AcquireSettings,
   PlayerInfo,
-  TileAddress,
+  TileIdx,
 } from '../schemas';
 
 import { seatsFrom } from '../rules';
@@ -33,7 +33,7 @@ export const acquireGame = defineGame({
       'Acquire needs 2-6 players',
     );
     out.emit({ type: 'gameStarted', players, settings });
-    const starts: { playerId: string; tile: TileAddress }[] = [];
+    const starts: { playerId: string; tile: TileIdx }[] = [];
     for (const { id } of players) {
       const pile = remainingTiles(out.state);
       const tile = pile[Math.floor(out.random() * pile.length)];

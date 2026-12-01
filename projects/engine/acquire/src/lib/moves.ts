@@ -1,7 +1,7 @@
 import type { PlayerView } from './views';
 
 import { CHAINS, MAX_PURCHASE } from './constants';
-import { ChainId, TileAddress } from './schemas';
+import { ChainId, TileIdx } from './schemas';
 import { neighbors } from './tiles';
 import { LegalMoves, TilePlay } from './types';
 
@@ -82,7 +82,7 @@ export function legalMoves(view: PlayerView): LegalMoves {
 
 function describePlay(
   view: PlayerView,
-  tile: TileAddress,
+  tile: TileIdx,
 ): TilePlay {
   const touched = new Set<ChainId>();
   let loose = false;

@@ -11,6 +11,10 @@
     "Charlie": {
       "url": "http://localhost:4200/mcp/acquire",
       "type": "http"
+    },
+    "TypeScript": {
+      "command": "npx",
+      "args": ["-y", "mcp-refactor-typescript"]
     }
   }
 }

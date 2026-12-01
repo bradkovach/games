@@ -2,10 +2,13 @@ import {
   ChainId,
   Constants,
   Events,
+  tileIdxToAddress,
 } from '@bradkovach/engines/acquire';
 
 const chain = (id: ChainId) => Constants.CHAIN_NAMES[id];
 const money = (n: number) => `$${n.toLocaleString()}`;
+const addresses = (tiles: readonly number[]) =>
+  tiles.map(tileIdxToAddress).join(', ');
 
 /** Human-readable log line for an (already redacted) event. */
 export function describeEvent(
@@ -39,11 +42,11 @@ export function describeEvent(
     case 'mergeChainAcquired':
       return `${chain(event.survivor)} acquired ${chain(event.chain)}`;
     case 'mergeChainExpanded':
-      return `${chain(event.chain)} grew to include ${event.tiles.join(', ')}`;
+      return `${chain(event.chain)} grew to include ${addresses(event.tiles)}`;
     case 'mergeStarted':
       return `${who(event.playerId)} merged ${event.chains
         .map(chain)
-        .join(' + ')} with ${event.tile}`;
+        .join(' + ')} with ${tileIdxToAddress(event.tile)}`;
     case 'stockDisposed':
       return event.sell === undefined
         ? `${who(event.playerId)} handled their ${chain(event.chain)} stock`
@@ -57,12 +60,12 @@ export function describeEvent(
             .join(', ')}`
         : `${who(event.playerId)} bought stock`;
     case 'tilePlaced':
-      return `${who(event.playerId)} placed ${event.tile}`;
+      return `${who(event.playerId)} placed ${tileIdxToAddress(event.tile)}`;
     case 'tilesDiscarded':
-      return `${who(event.playerId)} discarded ${event.tiles.join(', ')}`;
+      return `${who(event.playerId)} discarded ${addresses(event.tiles)}`;
     case 'turnPassed':
       return `${who(event.playerId)} had no playable tile`;
     case 'turnStarted':
-      return `${who(event.playerId)} drew ${event.tile} for turn order`;
+      return `${who(event.playerId)} drew ${tileIdxToAddress(event.tile)} for turn order`;
   }
 }

@@ -1,6 +1,6 @@
 import { CHAINS, END_SIZE, SAFE_SIZE } from './constants';
 import { TileStatus } from './schema/base.schema';
-import { ChainId, PlayerId, TileAddress } from './schemas';
+import { ChainId, PlayerId, TileIdx } from './schemas';
 import {
   activeChains,
   chainSize,
@@ -12,15 +12,15 @@ import { type AcquireState } from './types';
 
 export type Placement =
   | { kind: 'dead' }
-  | { kind: 'found'; group: TileAddress[] }
-  | { kind: 'grow'; chain: ChainId; group: TileAddress[] }
+  | { kind: 'found'; group: TileIdx[] }
+  | { kind: 'grow'; chain: ChainId; group: TileIdx[] }
   | { kind: 'independent' }
   | { kind: 'merge'; chains: ChainId[] }
   | { kind: 'unplayable' };
 
 export function adjacentChains(
   state: AcquireState,
-  tile: TileAddress,
+  tile: TileIdx,
 ): ChainId[] {
   const chains = new Set<ChainId>();
   for (const next of neighbors(tile)) {
@@ -58,7 +58,7 @@ export function canDeclareEnd(state: AcquireState): boolean {
 
 export function classifyPlacement(
   state: AcquireState,
-  tile: TileAddress,
+  tile: TileIdx,
 ): Placement {
   const chains = adjacentChains(state, tile);
   if (chains.length > 1) {
@@ -108,7 +108,7 @@ export function mergedSize(
     acquired: ChainId;
     remaining: ChainId[];
     survivor: ChainId;
-    tile: TileAddress;
+    tile: TileIdx;
   },
 ): number {
   const sizes = chainSizes(state);
@@ -136,7 +136,7 @@ export function seatsFrom(
 
 export function tileStatus(
   state: AcquireState,
-  tile: TileAddress,
+  tile: TileIdx,
 ): TileStatus {
   const { kind } = classifyPlacement(state, tile);
   return kind === 'dead' || kind === 'unplayable'
@@ -150,9 +150,9 @@ export function tileStatus(
  */
 export function unincorporatedGroup(
   state: Pick<AcquireState, 'board'>,
-  tile: TileAddress,
-): TileAddress[] {
-  const seen = new Set<TileAddress>([tile]);
+  tile: TileIdx,
+): TileIdx[] {
+  const seen = new Set<TileIdx>([tile]);
   const stack = [tile];
   while (stack.length > 0) {
     const current = stack.pop()!;

@@ -1,21 +1,9 @@
 import { acquireGame } from '../lib/game/game';
 import { legalMoves } from '../lib/moves';
-import { ChainId, Phases, TileAddress } from '../lib/schemas';
-import { AcquireState } from '../lib/state';
+import { ChainId, Phases, TileIdx } from '../lib/schemas';
+import { AcquireState } from '../lib/types';
 import { playerView } from '../lib/views';
-
-function line(
-  chain: ChainId,
-  row: string,
-  from: number,
-  to: number,
-) {
-  const board: Record<string, ChainId> = {};
-  for (let col = from; col <= to; col++) {
-    board[`${col}${row}`] = chain;
-  }
-  return board;
-}
+import { line, t } from './tile-helpers';
 
 function makeState(
   options: Partial<
@@ -23,7 +11,7 @@ function makeState(
   > & {
     bank?: Partial<Record<ChainId, number>>;
     cash?: number;
-    hand?: TileAddress[];
+    hand?: TileIdx[];
     phase?: Phases.Any;
     stock?: Partial<Record<ChainId, number>>;
   },
@@ -47,7 +35,7 @@ function makeState(
     board: options.board ?? {},
     cash: { ...state.cash, a: options.cash ?? 6000 },
     endDeclared: options.endDeclared ?? false,
-    hands: { a: options.hand ?? [], b: ['12I'] },
+    hands: { a: options.hand ?? [], b: [t('12I')] },
     phase: options.phase ?? { kind: 'placeTile', playerId: 'a' },
     stock: {
       ...state.stock,
@@ -65,9 +53,9 @@ describe('legalMoves', () => {
       board: {
         ...line('tower', 'A', 1, 2),
         ...line('sackson', 'A', 4, 5),
-        '1C': null,
+        [t('1C')]: null,
       },
-      hand: ['3A', '6A', '1D', '9I'],
+      hand: [t('3A'), t('6A'), t('1D'), t('9I')],
     });
     expect(movesFor(state)).toMatchObject({
       declareEnd: false,
@@ -77,11 +65,15 @@ describe('legalMoves', () => {
         {
           chains: ['sackson', 'tower'],
           effect: 'merge',
-          tile: '3A',
+          tile: t('3A'),
         },
-        { chains: ['sackson'], effect: 'grow', tile: '6A' },
-        { chains: [], effect: 'found', tile: '1D' },
-        { chains: [], effect: 'independent', tile: '9I' },
+        {
+          chains: ['sackson'],
+          effect: 'grow',
+          tile: t('6A'),
+        },
+        { chains: [], effect: 'found', tile: t('1D') },
+        { chains: [], effect: 'independent', tile: t('9I') },
       ],
     });
   });
@@ -92,7 +84,7 @@ describe('legalMoves', () => {
         ...line('tower', 'A', 1, 11),
         ...line('sackson', 'C', 1, 11),
       },
-      hand: ['1B'],
+      hand: [t('1B')],
     });
     expect(movesFor(state)).toMatchObject({
       pass: true,
@@ -101,7 +93,7 @@ describe('legalMoves', () => {
   });
 
   it('is empty when waiting on another player', () => {
-    const state = makeState({ hand: ['1A'] });
+    const state = makeState({ hand: [t('1A')] });
     expect(movesFor(state, 'b')).toEqual({
       declareEnd: false,
       myTurn: false,
@@ -152,7 +144,7 @@ describe('legalMoves', () => {
       board: {
         ...line('tower', 'A', 1, 3),
         ...line('sackson', 'A', 5, 9),
-        '4A': null,
+        [t('4A')]: null,
       },
       phase: {
         kind: 'disposeStock',
@@ -162,7 +154,7 @@ describe('legalMoves', () => {
         queue: [],
         remaining: [],
         survivor: 'sackson',
-        tile: '4A',
+        tile: t('4A'),
       },
       stock: { tower: 7 },
     });
@@ -187,7 +179,7 @@ describe('legalMoves', () => {
           phase: {
             kind: 'foundChain',
             playerId: 'a',
-            tile: '5E',
+            tile: t('5E'),
           },
         }),
       ).found,
@@ -206,7 +198,7 @@ describe('legalMoves', () => {
             kind: 'chooseSurvivor',
             playerId: 'a',
             candidates: ['tower', 'sackson'],
-            tile: '1B',
+            tile: t('1B'),
           },
         }),
       ).pickSurvivor,

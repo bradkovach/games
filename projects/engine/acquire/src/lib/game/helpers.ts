@@ -1,6 +1,6 @@
 import { ensure, fail } from '@bradkovach/engines';
 
-import type { ChainId, Phases, TileAddress } from '../schemas';
+import type { ChainId, Phases, TileIdx } from '../schemas';
 
 import { HAND_SIZE } from '../constants';
 import { computeBonuses } from '../pricing';
@@ -12,7 +12,7 @@ import { Ctx, MergeContext, Out } from './handlers';
 export function continueMerge(
   out: Out,
   mergemaker: string,
-  tile: TileAddress,
+  tile: TileIdx,
   survivor: ChainId,
   remaining: ChainId[],
 ) {
@@ -137,7 +137,7 @@ export function setPhase(out: Out, phase: Phases.Any): void {
 export function startAcquisition(
   out: Out,
   mergemaker: string,
-  tile: TileAddress,
+  tile: TileIdx,
   survivor: ChainId,
   acquired: ChainId,
   remaining: ChainId[],

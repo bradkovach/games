@@ -173,7 +173,9 @@ describe('TableHub', () => {
         expect(e.tile).toBeUndefined();
       }
     }
-    expect(draws(spectator).every((e) => !e.tile)).toBe(true);
+    expect(
+      draws(spectator).every((e) => e.tile === undefined),
+    ).toBe(true);
     expect('me' in spectator.lastView()).toBe(false);
     expect(
       spectator
@@ -181,8 +183,8 @@ describe('TableHub', () => {
         .players.every((p) => p.cash === undefined),
     ).toBe(true);
     for (const tile of ownerTiles) {
-      expect(leaked(spectator)).not.toContain(
-        `"tile":"${tile}"`,
+      expect(leaked(spectator)).not.toMatch(
+        new RegExp(`"tile":${tile}\\b`),
       );
     }
   });

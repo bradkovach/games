@@ -1,8 +1,4 @@
-import type {
-  ChainCounts,
-  ChainId,
-  TileAddress,
-} from './schemas';
+import type { ChainCounts, ChainId, TileIdx } from './schemas';
 
 import {
   ALL_TILES,
@@ -59,11 +55,9 @@ export function initialState(): AcquireState {
 }
 
 /** Tiles still in the draw pile (order is never stored). */
-export function remainingTiles(
-  state: AcquireState,
-): TileAddress[] {
-  const used = new Set<TileAddress>([
-    ...(Object.keys(state.board) as TileAddress[]),
+export function remainingTiles(state: AcquireState): TileIdx[] {
+  const used = new Set<TileIdx>([
+    ...Object.keys(state.board).map(Number),
     ...state.discarded,
     ...Object.values(state.hands).flat(),
   ]);

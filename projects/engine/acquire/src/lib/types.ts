@@ -7,18 +7,18 @@ import type {
   Phases,
   PlayerId,
   PlayerInfo,
-  TileAddress,
+  TileIdx,
 } from './schemas';
 import type { PlayerView } from './views';
 
 export interface AcquireState {
   bank: ChainCounts;
   /** Placed tiles; `null` marks an unincorporated tile. */
-  board: Partial<Record<TileAddress, ChainId | null>>;
+  board: Partial<Record<TileIdx, ChainId | null>>;
   cash: Record<PlayerId, number>;
-  discarded: TileAddress[];
+  discarded: TileIdx[];
   endDeclared: boolean;
-  hands: Record<PlayerId, TileAddress[]>;
+  hands: Record<PlayerId, TileIdx[]>;
   phase: Phases.Any;
   /** Players in turn order. */
   players: PlayerInfo[];
@@ -78,5 +78,5 @@ export interface ScoreInput {
 export interface TilePlay {
   chains: ChainId[];
   effect: 'found' | 'grow' | 'independent' | 'merge';
-  tile: TileAddress;
+  tile: TileIdx;
 }

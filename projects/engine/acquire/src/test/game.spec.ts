@@ -1,7 +1,8 @@
 import { acquireGame } from '../lib/game/game';
 import { availableChains } from '../lib/rules';
 import { Commands } from '../lib/schemas';
-import { type AcquireState, activeChains } from '../lib/state';
+import { activeChains } from '../lib/state';
+import { type AcquireState } from '../lib/types';
 import {
   playerView,
   publicView,

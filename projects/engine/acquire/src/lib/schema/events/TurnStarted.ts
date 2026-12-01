@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
-import { PlayerId, TileAddress } from '../base.schema';
+import { PlayerId, TileIdx } from '../base.schema';
 
 /** @internal */
 
 export const TurnStartedEvent = z.object({
   type: z.literal('turnStarted'),
   playerId: PlayerId,
-  tile: TileAddress,
+  tile: TileIdx,
 });

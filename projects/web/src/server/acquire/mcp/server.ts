@@ -6,6 +6,7 @@ import {
   Commands,
   legalMoves,
   TileAddress,
+  tileAddressToIdx,
 } from '@bradkovach/engines/acquire';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -16,6 +17,7 @@ import { ACQUIRE_SLUG } from '../../../shared/acquire';
 import { AVATARS, isAvatar } from '../../../shared/avatars';
 import { CHAT_MAX } from '../../../shared/protocol';
 import { AgentSeat } from './agent-seat';
+import { agentMoves, agentView } from './agent-view';
 import { logLines, names, renderSnapshot } from './render';
 import { PLAY_PROMPT, RULES_MARKDOWN } from './rules';
 
@@ -129,11 +131,11 @@ export function createAgentServer(
         text: m.text,
       })),
       log: logLines(news.events, nameMap),
-      moves: moves as null | Record<string, unknown>,
+      moves: moves && agentMoves(moves),
       phase: view?.phase.kind ?? 'notStarted',
       seatToken: extra.seatToken,
       status: shown,
-      view: view as null | Record<string, unknown>,
+      view: view && agentView(view),
     };
     return {
       content: [
@@ -445,7 +447,10 @@ export function createAgentServer(
         'A tile from your hand, e.g. "5C"',
       ),
     },
-    ({ tile }) => ({ type: 'placeTile', tile }),
+    ({ tile }) => ({
+      type: 'placeTile',
+      tile: tileAddressToIdx(tile),
+    }),
   );
   tool(
     'pass_placement',

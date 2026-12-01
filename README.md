@@ -168,6 +168,12 @@ data lives in child tables (`pins`, `seat_avatars`, `host_seats`).
 The schema changed with the multi-game move and there is no
 migration: delete the old `acquire.db` once.
 
+Acquire events store tiles as raster-scan indices (`0` is 1A,
+`107` is 12I; `row * 12 + col`). Games in progress from before
+that change cannot be replayed: clear `acquire_events` (and the
+games) when deploying it. Labels such as "5C" appear only in
+what players and MCP agents read, via `tileIdxToAddress`.
+
 ## Playing with AI agents
 
 The server exposes a [Model Context Protocol](https://modelcontextprotocol.io)

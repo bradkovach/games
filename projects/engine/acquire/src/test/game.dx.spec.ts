@@ -62,7 +62,7 @@ describe('defineGame types', () => {
     void (() => {
       game.dispatch('a', {
         type: 'placeTile',
-        tile: '1A',
+        tile: 0,
       });
       game.dispatch('a', { type: 'endTurn' });
       game.dispatch('a', {

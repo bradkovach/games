@@ -190,7 +190,10 @@ export class GameClient implements OnDestroy {
     const protocol =
       location.protocol === 'https:' ? 'wss' : 'ws';
     const socket = new WebSocket(
-      `${protocol}://${location.host}${routes.ws({ tableId: this.tableId, gameSlug: this.gameSlug })}`,
+      `${protocol}://${location.host}${routes.ws({
+        tableId: this.tableId,
+        gameSlug: this.gameSlug,
+      })}`,
     );
     this.socket = socket;
     socket.onopen = () => {

@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
 import {
-  ADDRESS_COLS,
-  ADDRESS_ROWS,
   CHAINS,
   GAME_MODES,
   TIERS,
+  TILE_COUNT,
   TILE_STATUS,
 } from '../constants';
 
@@ -18,23 +17,21 @@ export type AcquireGameMode = z.infer<typeof AcquireGameMode>;
 export const Tier = z.enum(TIERS, 'tier: Invalid Tier');
 export type Tier = z.infer<typeof Tier>;
 
-export const TileColumn = z.enum(
-  ADDRESS_COLS,
-  'tile-col: Invalid Tile Column',
-);
-export type TileColumn = z.infer<typeof TileColumn>;
-
-export const TileRow = z.enum(
-  ADDRESS_ROWS,
-  'tile-row: Invalid Tile Row',
-);
-export type TileRow = z.infer<typeof TileRow>;
-
-export const TileAddress = z.templateLiteral(
-  [TileColumn, TileRow],
-  'Invalid Tile Address',
-);
+/**
+ * A human-readable tile label such as `5C`. Only for showing tiles
+ * to people and agents; everything internal uses `TileIdx`.
+ */
+export const TileAddress = z
+  .string()
+  .regex(/^(?:[1-9]|1[0-2])[A-I]$/, 'Invalid Tile Address');
 export type TileAddress = z.infer<typeof TileAddress>;
+
+/** Raster-scan tile number, 0 (1A) to 107 (12I). */
+export const TileIdx = z
+  .int('tile: Invalid Tile')
+  .min(0, 'tile: Invalid Tile')
+  .max(TILE_COUNT - 1, 'tile: Invalid Tile');
+export type TileIdx = z.infer<typeof TileIdx>;
 
 export const ChainId = z.enum(CHAINS, 'chain: Invalid Chain');
 export type ChainId = z.infer<typeof ChainId>;
@@ -71,5 +68,6 @@ export const AcquireResults = z.object({
   winners: z.array(PlayerId),
 });
 export type AcquireResults = z.infer<typeof AcquireResults>;
+
 export const TileStatus = z.enum(TILE_STATUS);
 export type TileStatus = z.infer<typeof TileStatus>;

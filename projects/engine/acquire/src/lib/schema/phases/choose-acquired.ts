@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ChainId, PlayerId, TileAddress } from '../base.schema';
+import { ChainId, PlayerId, TileIdx } from '../base.schema';
 
 /** @internal */
 export const ChooseAcquiredPhase = z.object({
@@ -9,5 +9,5 @@ export const ChooseAcquiredPhase = z.object({
   candidates: z.array(ChainId),
   remaining: z.array(ChainId),
   survivor: ChainId,
-  tile: TileAddress,
+  tile: TileIdx,
 });

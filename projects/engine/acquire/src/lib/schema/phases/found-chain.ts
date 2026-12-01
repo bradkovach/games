@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-import { PlayerId, TileAddress } from '../base.schema';
+import { PlayerId, TileIdx } from '../base.schema';
 
 /** @internal */
 export const FoundChainPhase = z.object({
   kind: z.literal('foundChain'),
   playerId: PlayerId,
-  tile: TileAddress,
+  tile: TileIdx,
 });

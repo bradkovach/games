@@ -1,10 +1,21 @@
+import { TILE_COUNT } from '../lib/constants';
 import {
   bonusPlaces,
   computeBonuses,
   sharePrice,
 } from '../lib/pricing';
 import { finalScore, rankPlayers } from '../lib/scoring';
-import { compareTiles, neighbors } from '../lib/tiles';
+import {
+  compareTiles,
+  isTileIdx,
+  neighbors,
+  parseTileAddress,
+  tileAddressToIdx,
+  tileIdx,
+  tileIdxToAddress,
+  tileIdxToCol,
+  tileIdxToRow,
+} from '../lib/tiles';
 
 describe('sharePrice', () => {
   it('follows the tier brackets', () => {
@@ -147,12 +158,84 @@ describe('finalScore', () => {
 
 describe('tiles', () => {
   it('ranks row letter before number', () => {
-    expect(compareTiles('9A', '1B')).toBeLessThan(0);
-    expect(compareTiles('2A', '1A')).toBeGreaterThan(0);
+    expect(
+      compareTiles(
+        tileAddressToIdx('9A'),
+        tileAddressToIdx('1B'),
+      ),
+    ).toBeLessThan(0);
+    expect(
+      compareTiles(
+        tileAddressToIdx('2A'),
+        tileAddressToIdx('1A'),
+      ),
+    ).toBeGreaterThan(0);
+  });
+
+  it('numbers tiles in raster-scan order', () => {
+    expect(tileAddressToIdx('1A')).toBe(0);
+    expect(tileAddressToIdx('12A')).toBe(11);
+    expect(tileAddressToIdx('1B')).toBe(12);
+    expect(tileAddressToIdx('12I')).toBe(107);
+    expect(tileIdx(4, 2)).toBe(28);
+    expect(tileIdxToCol(28)).toBe(4);
+    expect(tileIdxToRow(28)).toBe(2);
+  });
+
+  it('round-trips every tile through its address', () => {
+    const addresses = new Set<string>();
+    for (let idx = 0; idx < TILE_COUNT; idx++) {
+      const address = tileIdxToAddress(idx);
+      addresses.add(address);
+      expect(tileAddressToIdx(address)).toBe(idx);
+      expect(parseTileAddress(address)).toBe(idx);
+    }
+    expect(addresses.size).toBe(TILE_COUNT);
+    expect(tileIdxToAddress(28)).toBe('5C');
+  });
+
+  it('rejects invalid addresses and indices', () => {
+    for (const bad of [
+      '',
+      '0A',
+      '13A',
+      '1J',
+      '1a',
+      'A1',
+      '01A',
+      5,
+    ]) {
+      expect(parseTileAddress(bad)).toBeUndefined();
+    }
+    expect(() => tileAddressToIdx('ZZ')).toThrow(
+      'Invalid tile address',
+    );
+    for (const bad of [-1, 108, 1.5, '3', null]) {
+      expect(isTileIdx(bad)).toBe(false);
+    }
+    expect(() => tileIdxToAddress(108)).toThrow();
+    expect(() => tileIdx(12, 0)).not.toThrow();
+    expect(() => tileIdx(0, 9)).toThrow();
   });
 
   it('has orthogonal neighbors only', () => {
-    expect(neighbors('1A').sort()).toEqual(['1B', '2A']);
-    expect(neighbors('12I').sort()).toEqual(['11I', '12H']);
+    const named = (address: string) =>
+      neighbors(tileAddressToIdx(address))
+        .map(tileIdxToAddress)
+        .sort();
+    expect(named('1A')).toEqual(['1B', '2A']);
+    expect(named('12I')).toEqual(['11I', '12H']);
+    expect(named('5C')).toEqual(['4C', '5B', '5D', '6C']);
+  });
+
+  it('never wraps neighbors across row edges', () => {
+    const named = (address: string) =>
+      neighbors(tileAddressToIdx(address))
+        .map(tileIdxToAddress)
+        .sort();
+    expect(named('12A')).toEqual(['11A', '12B']);
+    expect(named('1B')).toEqual(['1A', '1C', '2B']);
+    expect(named('12B')).toEqual(['11B', '12A', '12C']);
+    expect(named('6I')).toEqual(['5I', '6H', '7I']);
   });
 });

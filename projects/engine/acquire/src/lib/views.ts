@@ -6,7 +6,7 @@ import type {
   Events,
   Phases,
   PlayerId,
-  TileAddress,
+  TileIdx,
 } from './schemas';
 
 import { CHAINS, SAFE_SIZE } from './constants';
@@ -38,7 +38,7 @@ export interface PlayerView extends PublicView {
   me: {
     id: string;
     cash: number;
-    hand: { status: TileStatus; tile: TileAddress }[];
+    hand: { status: TileStatus; tile: TileIdx }[];
     stock: ChainCounts;
   };
 }
@@ -46,10 +46,10 @@ export interface PlayerView extends PublicView {
 /** Everything anyone at the table (or a spectator) may see. */
 export interface PublicView {
   bagCount: number;
-  board: Partial<Record<TileAddress, ChainId | null>>;
+  board: Partial<Record<TileIdx, ChainId | null>>;
   canDeclareEnd: boolean;
   chains: ChainSummary[];
-  discarded: TileAddress[];
+  discarded: TileIdx[];
   endDeclared: boolean;
   phase: Phases.Any;
   players: PlayerSummary[];

@@ -46,7 +46,7 @@ describe('renderSnapshot', () => {
         queue: [],
         remaining: ['festival'],
         survivor: 'sackson',
-        tile: '5E',
+        tile: 52, // 5E
       },
       players: [],
       settings: { mode: 'classic', secretHoldings: true },
