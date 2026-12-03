@@ -229,19 +229,23 @@ Notes:
 
 ```bash
 npm install
-npm run dex     # Dex OIDC on http://localhost:5556 (docker compose)
-npm start       # ng serve on :4200; game WebSockets on :4001
+npm start       # Dex on :4556, ng serve on :4200, WebSockets on :4001
 ```
 
 `compose.yml` runs only Dex for development, with a public client
-and the issuer `http://localhost:5556/dex`. Sign-in is cookie-free:
+and the issuer `http://localhost:4556/dex`. It deliberately avoids
+Dex's usual port 5556 so it can't collide with other projects.
+`npm start` checks that issuer first: it runs
+`docker compose up -d dex` (also `npm run dex`) when nothing
+answers, and refuses to start if a different Dex holds the port.
+If Docker isn't available it starts anyway, without host sign-in. Sign-in is cookie-free:
 the browser runs the OIDC code flow with PKCE
 (`angular-oauth2-oidc`), keeps its tokens in `localStorage` and
 sends the ID token as `Authorization: Bearer`. The server holds no
 session; it verifies the token against Dex's JWKS. Players join
 with seat tokens or PINs, never with an account. `npm start` serves
-the app on :4200; if `ng serve` and Dex run elsewhere, set
-`OIDC_ISSUER` and `OIDC_CLIENT_ID` for the server.
+the app on :4200; if Dex runs elsewhere, set `OIDC_ISSUER` (then
+`npm start` only checks it) and `OIDC_CLIENT_ID`.
 
 Sign in with the static Dex user `host@example.com` / `password`
 (configured in `dev/dex/config.yaml`). To use real identity
@@ -273,7 +277,7 @@ always shown, and a fresh invite replaces each one before it expires
 | `SITE_TITLE`         | `package.json` name (`acquire`); used in navigation and browser tabs |
 | `ALLOWED_HOSTS`      | extra SSR hosts, comma-sep.                                          |
 | `SESSION_SECRET`     | random per start (set it!)                                           |
-| `OIDC_ISSUER`        | `http://localhost:5556/dex`                                          |
+| `OIDC_ISSUER`        | `http://localhost:4556/dex`                                          |
 | `OIDC_CLIENT_ID`     | `acquire`                                                            |
 | `GAME_PROMPTS_TITLE` | `Game of Prompts` (display)                                          |
 | `PROMPTS_ADMINS`     | OIDC `sub`s/emails (comma-sep.) who may manage prompts decks         |
@@ -293,6 +297,13 @@ rule. Players can drag cards into blanks or, for accessibility,
 choose them in dropdowns.
 In the play and watch views, open **Preferences** to hide the
 navigation bar for Prompts on this browser.
+
+Every game's **Preferences** panel also has **Keep the screen on**, for
+tablets used as a controller or a shared board. While a game page
+is open it loops a tiny silent, invisible video
+(`projects/web/public/keep-awake.{webm,mp4}`) and takes a screen
+Wake Lock where the browser supports one. If the browser blocks
+playback after a reload, the next tap anywhere starts it again.
 
 Users listed in `PROMPTS_ADMINS` get a deck manager at
 `/prompts/admin` (create decks, add and retire cards, edit the
@@ -364,7 +375,8 @@ or real players.
   headless Chrome at phone size. It checks that the action panel
   scrolls into view each turn, tiles can be placed from
   the action panel, panels collapse and stay collapsed, and the hide
-  navigation / hide board preferences work. It also fast-forwards a
+  navigation / hide board / keep screen on preferences work. It
+  also fast-forwards a
   separate three-player game to a dispose-stock decision and
   screenshots that panel (`dispose-stock.png`). Screenshots are saved to
   `/tmp/acquire-ui-check`. Set `CHROME_PATH` if Chrome isn't at

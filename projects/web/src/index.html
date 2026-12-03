@@ -15,7 +15,9 @@
     <script>
       // Apply the saved theme before first paint (see ThemeService).
       try {
-        var theme = localStorage.getItem('acquire.theme');
+        var theme =
+          localStorage.getItem('theme') ||
+          localStorage.getItem('acquire.theme');
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.dataset.theme = theme;
         }

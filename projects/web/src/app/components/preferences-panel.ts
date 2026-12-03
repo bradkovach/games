@@ -8,6 +8,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { PreferencesService } from '../services/preferences';
+import { ScreenWakeService } from '../services/screen-wake';
 import {
   type ThemePreference,
   ThemeService,
@@ -28,6 +29,9 @@ import {
       align-items: center;
       display: flex;
       gap: 0.5rem;
+    }
+    .hint {
+      margin: 0;
     }
   `,
   template: `
@@ -62,6 +66,20 @@ import {
       Hide the navigation bar</label
     >
     <label
+      ><input
+        type="checkbox"
+        name="keepAwake"
+        [checked]="prefs.keepAwake()"
+        (change)="wake.toggle()"
+      />
+      Keep the screen on</label
+    >
+    @if (wake.blocked()) {
+      <p class="muted hint">
+        Tap anywhere to keep the screen on.
+      </p>
+    }
+    <label
       >Theme
       <select
         name="theme"
@@ -87,6 +105,7 @@ export class PreferencesPanelComponent {
       : this.prefs.hideNav,
   );
   protected readonly theme = inject(ThemeService);
+  protected readonly wake = inject(ScreenWakeService);
 
   protected setTheme(event: Event): void {
     this.theme.preference.set(

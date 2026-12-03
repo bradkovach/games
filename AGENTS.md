@@ -40,8 +40,14 @@ npm run ui:check                  # after npm run build
   initializer depend on another field.
 - Component CSS can't contain `//` comments.
 - Preferences are per browser via `PreferencesService`; they
-  are never sent to the server. Game-specific navigation uses
-  `acquire.hideNav` and `prompts.hideNav`.
+  are never sent to the server. Keys live in `PREFERENCE_KEYS`:
+  shared ones (`collapsed`, `theme`, `keepAwake`) have no prefix,
+  game-specific ones use the slug (`acquire.hideNav`,
+  `prompts.hideNav`). When moving a key, add the old one to
+  `LEGACY_KEYS` so it migrates on first read.
+- Game pages call `keepScreenAwake()` (`services/screen-wake.ts`)
+  so the **Keep the screen on** preference applies only while they
+  are open.
 - Zod schema and extracted types can share the same name. There is no need to use `-Schema` or similar suffix.
 
   ```typescript
@@ -64,6 +70,8 @@ npm run ui:check                  # after npm run build
   scans at startup (`server/screenshots.ts`).
 - `tools/dev.mjs` (`npm start`): `ng serve web` plus a preflight
   check and health check of the dev WebSocket listener (port 4001).
+  It also starts the compose Dex (`localhost:4556`, not 5556, to
+  avoid other projects' Dex) and fails if another issuer holds it.
 - `tools/seed.mjs`: `seedGame`, `runBot`, `startGame`, `connect` for
   scripting games against a server whose `OIDC_ISSUER` is a
   `startFakeOidc()` issuer (also exported from `seed.mjs`; it

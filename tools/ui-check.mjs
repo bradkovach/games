@@ -457,6 +457,35 @@ async function main() {
     await open(wide)
   ).screenshot({ path: `${OUT}/wide.png` });
 
+  const awake = await open(wide);
+  await awake.click('input[name="keepAwake"]');
+  const playing = await awake
+    .waitForFunction(
+      () => {
+        const video = document.querySelector('video');
+        return video && !video.paused && video.muted;
+      },
+      undefined,
+      { timeout: 5000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  check(playing, 'keep screen on plays hidden muted media');
+  check(
+    (await awake.evaluate(() =>
+      localStorage.getItem('keepAwake'),
+    )) === 'true',
+    'keep screen on is a global preference',
+  );
+  await awake.click('app-preferences-panel >> text=Home');
+  await awake.waitForURL(`${BASE}/`);
+  check(
+    await awake.evaluate(
+      () => document.querySelector('video')?.paused === true,
+    ),
+    'media stops off the game screen',
+  );
+
   await browser.close();
   bot.close();
 }

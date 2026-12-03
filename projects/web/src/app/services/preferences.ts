@@ -8,35 +8,71 @@ import {
   type WritableSignal,
 } from '@angular/core';
 
-const KEYS = {
-  accessibleSlots: 'acquire.accessibleSlots',
-  autoEndTurn: 'acquire.autoEndTurn',
-  collapsed: 'acquire.collapsed',
-  hideBoard: 'acquire.hideBoard',
-  hideNav: 'acquire.hideNav',
-  hidePromptsNav: 'prompts.hideNav',
+/**
+ * localStorage keys. Preferences shared by every game have no
+ * prefix; game-specific ones are prefixed with the game slug.
+ */
+export const PREFERENCE_KEYS = {
+  acquire: {
+    autoEndTurn: 'acquire.autoEndTurn',
+    hideBoard: 'acquire.hideBoard',
+    hideNav: 'acquire.hideNav',
+  },
+  global: {
+    collapsed: 'collapsed',
+    keepAwake: 'keepAwake',
+    /** Also read by the inline script in index.html. */
+    theme: 'theme',
+  },
+  prompts: {
+    accessibleSlots: 'prompts.accessibleSlots',
+    hideNav: 'prompts.hideNav',
+  },
 } as const;
+
+/** Keys that used to live elsewhere; moved on first read. */
+const LEGACY_KEYS: Readonly<Record<string, string>> = {
+  [PREFERENCE_KEYS.global.collapsed]: 'acquire.collapsed',
+  [PREFERENCE_KEYS.global.theme]: 'acquire.theme',
+  [PREFERENCE_KEYS.prompts.accessibleSlots]:
+    'acquire.accessibleSlots',
+};
 
 /** Per-browser preferences; never sent to the server. */
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
   /** Prompts: fill blanks from dropdowns instead of dragging. */
   readonly accessibleSlots = this.flag(
-    KEYS.accessibleSlots,
+    PREFERENCE_KEYS.prompts.accessibleSlots,
     false,
   );
-  /** End the turn automatically when there is nothing to do. */
-  readonly autoEndTurn = this.flag(KEYS.autoEndTurn, true);
+  /** Acquire: end the turn when there is nothing to do. */
+  readonly autoEndTurn = this.flag(
+    PREFERENCE_KEYS.acquire.autoEndTurn,
+    true,
+  );
   /** Panels the player has collapsed, by panel key. */
   readonly collapsed = signal<Record<string, boolean>>(
     this.readCollapsed(),
   );
-  /** Leave the board to a shared screen; show panels only. */
-  readonly hideBoard = this.flag(KEYS.hideBoard, false);
-  /** Hide the site navigation bar on game screens. */
-  readonly hideNav = this.flag(KEYS.hideNav, false);
+  /** Acquire: leave the board to a shared screen. */
+  readonly hideBoard = this.flag(
+    PREFERENCE_KEYS.acquire.hideBoard,
+    false,
+  );
+  /** Acquire: hide the site navigation bar on game screens. */
+  readonly hideNav = this.flag(
+    PREFERENCE_KEYS.acquire.hideNav,
+    false,
+  );
+  /** Prompts: hide the site navigation bar on game screens. */
   readonly hidePromptsNav = this.flag(
-    KEYS.hidePromptsNav,
+    PREFERENCE_KEYS.prompts.hideNav,
+    false,
+  );
+  /** Keep the screen on while a game is open. */
+  readonly keepAwake = this.flag(
+    PREFERENCE_KEYS.global.keepAwake,
     false,
   );
   // Field initializers run in sorted (not dependency) order, so each
@@ -47,7 +83,7 @@ export class PreferencesService {
     effect(() => {
       const value = JSON.stringify(this.collapsed());
       if (this.browser) {
-        write(KEYS.collapsed, value);
+        writePreference(PREFERENCE_KEYS.global.collapsed, value);
       }
     });
   }
@@ -65,14 +101,14 @@ export class PreferencesService {
     fallback: boolean,
   ): WritableSignal<boolean> {
     const browser = inBrowser();
-    const stored = browser ? read(key) : null;
+    const stored = browser ? readPreference(key) : null;
     const value = signal(
       stored === null ? fallback : stored === 'true',
     );
     effect(() => {
       const next = value();
       if (browser) {
-        write(key, String(next));
+        writePreference(key, String(next));
       }
     });
     return value;
@@ -84,7 +120,7 @@ export class PreferencesService {
     }
     try {
       const parsed: unknown = JSON.parse(
-        read(KEYS.collapsed) ?? '{}',
+        readPreference(PREFERENCE_KEYS.global.collapsed) ?? '{}',
       );
       return parsed && typeof parsed === 'object'
         ? (parsed as Record<string, boolean>)
@@ -95,22 +131,44 @@ export class PreferencesService {
   }
 }
 
-function inBrowser(): boolean {
-  return isPlatformBrowser(inject(PLATFORM_ID));
-}
-
-function read(key: string): null | string {
+/** Reads a stored preference, moving it from its legacy key. */
+export function readPreference(key: string): null | string {
   try {
-    return localStorage.getItem(key);
+    const value = localStorage.getItem(key);
+    const legacy = LEGACY_KEYS[key];
+    if (value !== null || !legacy) {
+      return value;
+    }
+    const old = localStorage.getItem(legacy);
+    if (old !== null) {
+      localStorage.setItem(key, old);
+      localStorage.removeItem(legacy);
+    }
+    return old;
   } catch {
     return null;
   }
 }
 
-function write(key: string, value: string): void {
+export function removePreference(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage can be unavailable (private mode); ignore.
+  }
+}
+
+export function writePreference(
+  key: string,
+  value: string,
+): void {
   try {
     localStorage.setItem(key, value);
   } catch {
     // Storage can be unavailable (private mode); ignore.
   }
+}
+
+function inBrowser(): boolean {
+  return isPlatformBrowser(inject(PLATFORM_ID));
 }

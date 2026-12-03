@@ -21,6 +21,7 @@ import { PanelComponent } from '../../components/panel/panel';
 import { PreferencesPanelComponent } from '../../components/preferences-panel';
 import { GameClient } from '../../services/game-client';
 import { PreferencesService } from '../../services/preferences';
+import { keepScreenAwake } from '../../services/screen-wake';
 import { loadSeat } from '../../services/seats';
 import { ActionPanelComponent } from '../components/action-panel/action-panel';
 import { BoardComponent } from '../components/board/board';
@@ -244,6 +245,7 @@ export class GamePage implements OnInit {
   private readonly router = inject(Router);
 
   constructor() {
+    keepScreenAwake();
     // Seats are only playable once the host starts; wait in the lobby.
     effect(() => {
       const lobby = this.client.lobby();

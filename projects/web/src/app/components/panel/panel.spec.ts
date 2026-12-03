@@ -27,7 +27,7 @@ describe('PanelComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(el.querySelector('.content')).toBeNull();
     expect(
-      JSON.parse(localStorage.getItem('acquire.collapsed')!),
+      JSON.parse(localStorage.getItem('collapsed')!),
     ).toEqual({ log: true });
   });
 });

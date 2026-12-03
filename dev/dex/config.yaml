@@ -1,13 +1,13 @@
 # Development-only Dex configuration. Replace the password
 # connector with real connectors (GitHub, Google, LDAP, ...) in
 # production: https://dexidp.io/docs/connectors/
-issuer: http://localhost:5556/dex
+issuer: http://localhost:4556/dex
 
 storage:
   type: memory
 
 web:
-  http: 0.0.0.0:5556
+  http: 0.0.0.0:4556
   # The browser app talks to Dex directly (discovery, token, JWKS).
   allowedOrigins:
     - http://localhost:4200

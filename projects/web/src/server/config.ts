@@ -47,7 +47,7 @@ export function loadConfig(): ServerConfig {
     gameIdleMs: minutes('GAME_IDLE_MINUTES', 15) * 60_000,
     oidc: {
       clientId: env('OIDC_CLIENT_ID', 'acquire'),
-      issuer: env('OIDC_ISSUER', 'http://localhost:5556/dex'),
+      issuer: env('OIDC_ISSUER', 'http://localhost:4556/dex'),
     },
     promptsAdmins: (process.env['PROMPTS_ADMINS'] ?? '')
       .split(',')

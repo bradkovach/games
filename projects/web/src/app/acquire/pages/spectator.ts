@@ -13,6 +13,7 @@ import { ChatPanelComponent } from '../../components/chat-panel/chat-panel';
 import { PanelComponent } from '../../components/panel/panel';
 import { PreferencesPanelComponent } from '../../components/preferences-panel';
 import { GameClient } from '../../services/game-client';
+import { keepScreenAwake } from '../../services/screen-wake';
 import { BoardComponent } from '../components/board/board';
 import { InfoTableComponent } from '../components/info-table/info-table';
 import { LogPanelComponent } from '../components/log-panel/log-panel';
@@ -133,6 +134,10 @@ export class SpectatorPage implements OnInit {
       gameSlug: this.gameSlug(),
     }),
   );
+
+  constructor() {
+    keepScreenAwake();
+  }
 
   ngOnInit(): void {
     this.client.connect(this.gameSlug(), this.tableId(), true);

@@ -13,7 +13,7 @@ describe('loadConfig', () => {
     );
     const config = loadConfig();
     expect(config.secret).toMatch(/^[0-9a-f]{64}$/);
-    expect(config.oidc.issuer).toBe('http://localhost:5556/dex');
+    expect(config.oidc.issuer).toBe('http://localhost:4556/dex');
     expect(config.siteTitle).toBe(name);
   });
 

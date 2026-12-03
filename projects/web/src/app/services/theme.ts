@@ -7,10 +7,17 @@ import {
   signal,
 } from '@angular/core';
 
+import {
+  PREFERENCE_KEYS,
+  readPreference,
+  removePreference,
+  writePreference,
+} from './preferences';
+
 export type ThemePreference = 'dark' | 'light' | 'system';
 
 /** Shared with the inline script in index.html. */
-export const THEME_STORAGE_KEY = 'acquire.theme';
+export const THEME_STORAGE_KEY = PREFERENCE_KEYS.global.theme;
 
 const PREFERENCES: readonly ThemePreference[] = [
   'dark',
@@ -28,7 +35,7 @@ export class ThemeService {
     inject(PLATFORM_ID),
   );
   readonly preference = signal<ThemePreference>(
-    this.browser ? readPreference() : 'system',
+    this.browser ? readTheme() : 'system',
   );
   private readonly document = inject(DOCUMENT);
 
@@ -44,24 +51,16 @@ export class ThemeService {
       if (!this.browser) {
         return;
       }
-      try {
-        if (preference === 'system') {
-          localStorage.removeItem(THEME_STORAGE_KEY);
-        } else {
-          localStorage.setItem(THEME_STORAGE_KEY, preference);
-        }
-      } catch {
-        // Storage can be unavailable (private mode); ignore.
+      if (preference === 'system') {
+        removePreference(THEME_STORAGE_KEY);
+      } else {
+        writePreference(THEME_STORAGE_KEY, preference);
       }
     });
   }
 }
 
-function readPreference(): ThemePreference {
-  try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return PREFERENCES.find((p) => p === stored) ?? 'system';
-  } catch {
-    return 'system';
-  }
+function readTheme(): ThemePreference {
+  const stored = readPreference(THEME_STORAGE_KEY);
+  return PREFERENCES.find((p) => p === stored) ?? 'system';
 }

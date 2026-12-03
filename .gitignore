@@ -46,3 +46,4 @@ Thumbs.db
 # Local game database
 /data
 .env
+projects/web/public/screenshots/*

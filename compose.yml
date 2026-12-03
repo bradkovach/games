@@ -1,9 +1,13 @@
+# Development only. Dex listens on 4556 (not Dex's usual 5556) so
+# it can't collide with other projects' Dex; `npm start` starts it.
+name: acquire
+
 services:
   dex:
     image: ghcr.io/dexidp/dex:v2.41.1
     command: ['dex', 'serve', '/etc/dex/config.yaml']
     ports:
-      - '5556:5556'
+      - '127.0.0.1:4556:4556'
     volumes:
       - ./dev/dex/config.yaml:/etc/dex/config.yaml:ro
 

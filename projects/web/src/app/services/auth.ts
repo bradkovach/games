@@ -83,7 +83,15 @@ export class AuthService {
     this.oauth.tokenValidationHandler =
       new JwksValidationHandler();
     this.oauth.events.subscribe(() => this.sync());
-    await this.oauth.loadDiscoveryDocumentAndTryLogin();
+    try {
+      await this.oauth.loadDiscoveryDocumentAndTryLogin();
+    } catch (error) {
+      // Public pages must still work when the issuer is
+      // unreachable or misconfigured; hosts just can't sign in.
+      console.error('OIDC sign-in unavailable:', error);
+      this.sync();
+      return;
+    }
     this.oauth.setupAutomaticSilentRefresh();
     this.sync();
   }

@@ -21,6 +21,7 @@ import { PreferencesPanelComponent } from '../../components/preferences-panel';
 import { AnswerBuilderComponent } from '../../components/prompts/answer-builder';
 import { PromptTextComponent } from '../../components/prompts/prompt-text';
 import { GameClient } from '../../services/game-client';
+import { keepScreenAwake } from '../../services/screen-wake';
 import { loadSeat } from '../../services/seats';
 
 type PromptsView = (PlayerView | PublicView) & PromptsTexts;
@@ -347,6 +348,7 @@ export class PromptsPlayPage implements OnInit {
   private readonly router = inject(Router);
 
   constructor() {
+    keepScreenAwake();
     // Seats are only playable once the host starts; wait in the lobby.
     effect(() => {
       if (this.client.lobby()?.status === 'in_lobby') {
